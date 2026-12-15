@@ -109,7 +109,7 @@ async function manterSupabaseAtivo() {
 // usuarios, compacta e guarda no KV "BACKUPS" da Cloudflare.
 // Quanto tempo cada copia fica guardada:
 //   - copias de 4 em 4 horas ........ 14 dias
-//   - a copia da meia-noite (UTC) ... 1 ano
+//   - a copia da meia-noite (UTC) ... 180 dias
 //   - a copia do dia 1 de cada mes .. para sempre
 // Sem o KV configurado no wrangler.toml, o backup simplesmente nao roda.
 
@@ -169,7 +169,7 @@ async function fazerBackup(env, quando) {
 
   const DIA = 86400;
   let ttl = 14 * DIA, tipo = '4h';
-  if (hora === '00') { ttl = 365 * DIA; tipo = 'diario'; }
+  if (hora === '00') { ttl = 180 * DIA; tipo = 'diario'; }
   if (hora === '00' && dia.endsWith('-01')) { ttl = 0; tipo = 'mensal'; }
 
   const meta = { criado_em: iso, tipo, contagem, bytes: gz.byteLength, suspeitas };
