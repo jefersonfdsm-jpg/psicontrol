@@ -124,7 +124,7 @@ async function manterSupabaseAtivo(env) {
 //    exatamente como estava.
 //  - Nada e apagado: versoes antigas e registros excluidos continuam no cofre.
 
-const TABELAS_BACKUP = ['usuarios', 'dados_usuario', 'prontuarios', 'documentos_gerados', 'diario_avaliacao'];
+const TABELAS_BACKUP = ['usuarios', 'dados_usuario', 'prontuarios', 'documentos_gerados', 'diario_avaliacao', 'laudos', 'planejamentos'];
 const MAX_GRAVACOES_POR_RODADA = 800; // o KV aceita 1000 operacoes por execucao
 
 function chaveLeitura(env) {
