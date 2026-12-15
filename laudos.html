@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="/psi-api.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -368,14 +369,12 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
 <div id="toast"></div>
 
 <script>
-const SB_URL='https://nntvdmunpudovuiwrccz.supabase.co';
-const SB_KEY='sb_publishable_Z5XoCu4LUyMZjnMPCUZ1wg_IgphMzcf';
 let usuarioLogado=null, pacientes=[], clinicas=[];
 let avaliacoes=[], avaliacaoAtual=null, entradas=[];
 let laudoSecoes={};
 
 async function sbFetch(path,opts={}){
-  const r=await fetch(`${SB_URL}/rest/v1/${path}`,{...opts,headers:{'apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`,'Content-Type':'application/json','Prefer':'return=representation',...(opts.headers||{})}});
+  const r=await psiDb(path,opts);
   if(!r.ok)throw new Error(await r.text());
   const txt=await r.text();return txt?JSON.parse(txt):null;
 }
@@ -394,10 +393,7 @@ async function fazerLogin(){
   const senha=document.getElementById('login-senha').value;
   document.getElementById('login-error').textContent='';
   try{
-    const users=await sbFetch(`usuarios?email=eq.${encodeURIComponent(email)}&select=id,nome,email,senha_hash,ativo`);
-    const u=users?.[0];
-    if(!u)throw new Error('Usuário não encontrado.');
-    if(await sha256(senha)!==u.senha_hash)throw new Error('Senha incorreta.');
+    const u=await psiLogin(email,senha);
     usuarioLogado={id:u.id,nome:u.nome,email:u.email,isAdmin:u.email==='admin'};
     iniciarApp();
   }catch(e){document.getElementById('login-error').textContent=e.message;}
@@ -426,10 +422,10 @@ async function carregarDados(){
     // Pacientes do Supabase
     let state={};
     try{
-      const rows=await sbFetch(`dados_usuario?select=usuario_id,dados`);
+      const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=usuario_id,dados`);
       if(rows?.length){
         const proprio=rows.find(r=>r.usuario_id===usuarioLogado.id&&r.dados?.pacientes?.length);
-        const qualquer=rows.find(r=>r.dados?.pacientes?.length);
+        const qualquer=null; // nunca usar dados de outro usuario
         const escolhido=proprio||qualquer;
         if(escolhido?.dados)state=escolhido.dados;
       }

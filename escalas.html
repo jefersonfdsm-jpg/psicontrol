@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="/psi-api.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1012,10 +1013,8 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
 
 <div id="toast"></div>
 <script>
-const SB_URL='https://nntvdmunpudovuiwrccz.supabase.co';
-const SB_KEY='sb_publishable_Z5XoCu4LUyMZjnMPCUZ1wg_IgphMzcf';
 async function sbFetch(path,opts={}){
-  const r=await fetch(`${SB_URL}/rest/v1/${path}`,{...opts,headers:{'apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`,'Content-Type':'application/json','Prefer':'return=representation',...(opts.headers||{})}});
+  const r=await psiDb(path,opts);
   const t=await r.text(); return t?JSON.parse(t):null;
 }
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
@@ -1031,10 +1030,7 @@ async function fazerLogin(){
   if(!email||!senha){setLoginErro('Preencha email e senha.');return;}
   setLoginErro('');document.getElementById('login-btn').textContent='Entrando...';
   try{
-    const rows=await sbFetch(`usuarios?email=eq.${encodeURIComponent(email)}&ativo=eq.true&select=id,nome,email,senha_hash`);
-    if(!rows||rows.length===0){setLoginErro('Usuário não encontrado.');return;}
-    const user=rows[0];
-    if(await sha256(senha)!==user.senha_hash){setLoginErro('Senha incorreta.');return;}
+    let user;try{user=await psiLogin(email,senha);}catch(e){setLoginErro(e.message);return;}
     usuarioLogado={id:user.id,nome:user.nome,email:user.email};
     localStorage.setItem('psi_sessao_escalas',JSON.stringify(usuarioLogado));
     document.getElementById('login-screen').classList.add('hidden');

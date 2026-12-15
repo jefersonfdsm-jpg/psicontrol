@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="/psi-api.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3622,20 +3623,9 @@ function deleteTeste(id){
 }
 
 // ===================== SUPABASE CONFIG =====================
-const SB_URL = 'https://nntvdmunpudovuiwrccz.supabase.co';
-const SB_KEY = 'sb_publishable_Z5XoCu4LUyMZjnMPCUZ1wg_IgphMzcf';
 
 async function sbFetch(path, options={}) {
-  const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
-    ...options,
-    headers: {
-      'apikey': SB_KEY,
-      'Authorization': `Bearer ${SB_KEY}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=representation',
-      ...(options.headers||{})
-    }
-  });
+  const res = await psiDb(path,options);
   if (!res.ok) {
     const err = await res.text();
     throw new Error(err);
@@ -3663,14 +3653,9 @@ async function fazerLogin() {
 
   try {
     // Busca usuário pelo email
-    const rows = await sbFetch(`usuarios?email=eq.${encodeURIComponent(email)}&ativo=eq.true&select=id,nome,email,senha_hash`);
-    if (!rows || rows.length === 0) { setLoginErro('Usuário não encontrado ou bloqueado.'); return; }
-
-    const user = rows[0];
-
-    // Compara hash SHA-256 da senha digitada com o hash salvo
-    const hashDigitado = await sha256(senha);
-    if (hashDigitado !== user.senha_hash) { setLoginErro('Senha incorreta.'); return; }
+    // O servidor do site confere login e senha e devolve a sessao
+    let user;
+    try { user = await psiLogin(email, senha); } catch (e) { setLoginErro(e.message); return; }
 
     usuarioLogado = { id: user.id, nome: user.nome, email: user.email, isAdmin: user.email === 'admin' };
     localStorage.setItem('psi_sessao', JSON.stringify(usuarioLogado));
@@ -3738,6 +3723,7 @@ function fazerLogout() {
   if (!confirm('Deseja sair do PsiControl?')) return;
   usuarioLogado = null;
   localStorage.removeItem('psi_sessao');
+  if (window.psiSair) psiSair(); // apaga tambem o token e as sessoes dos modulos
   sessionStorage.removeItem('psi_modulo');
   state = { clinicas:[], pacientes:[], sessoes:[], financeiro:[], relatorios:[], testes:[] };
   document.getElementById('login-email').value = '';
@@ -3849,22 +3835,15 @@ async function salvarSenha() {
   const nova  = document.getElementById('senha-nova').value.trim();
   const conf  = document.getElementById('senha-confirma').value.trim();
   if (!usuarioLogado) return;
-  if (nova.length < 4) { showToast('⚠️ Mínimo 4 caracteres'); return; }
+  if (nova.length < 6) { showToast('⚠️ Mínimo 6 caracteres'); return; }
   if (nova !== conf) { showToast('⚠️ Senhas não coincidem'); return; }
 
   try {
-    const rows = await sbFetch(`usuarios?id=eq.${usuarioLogado.id}&select=senha_hash`);
-    const hashAtual = await sha256(atual);
-    if (!rows || rows[0].senha_hash !== hashAtual) { showToast('❌ Senha atual incorreta'); return; }
-
-    const hashNova = await sha256(nova);
-    await sbFetch(`usuarios?id=eq.${usuarioLogado.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ senha_hash: hashNova })
-    });
+    // o servidor do site confere a senha atual e grava a nova
+    await psiTrocarSenha(atual, nova);
     closeModals();
     showToast('✅ Senha alterada!');
-  } catch(e) { showToast('❌ Erro ao alterar senha'); }
+  } catch(e) { showToast('❌ ' + (e.message || 'Erro ao alterar senha')); }
 }
 
 // ===================== PAINEL ADMIN =====================

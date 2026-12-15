@@ -64,6 +64,11 @@ export default {
       });
     }
 
+    // Login, troca de senha e acesso ao banco (o navegador nunca fala direto com o Supabase)
+    if (url.pathname === '/api/login') return rotaLogin(request, env);
+    if (url.pathname === '/api/senha') return rotaSenha(request, env);
+    if (url.pathname.startsWith('/api/db/')) return rotaBanco(request, env, url);
+
     // Download dos backups guardados na nuvem (so com o BACKUP_TOKEN)
     if (url.pathname.startsWith('/api/backup')) {
       return rotaBackup(request, env, url);
@@ -78,7 +83,7 @@ export default {
   // que o projeto gratuito do Supabase seja pausado por inatividade.
   // Agora tambem tira um backup completo do banco a cada execucao.
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(manterSupabaseAtivo());
+    ctx.waitUntil(manterSupabaseAtivo(env));
     ctx.waitUntil(fazerBackup(env, new Date(controller.scheduledTime)));
   },
 };
@@ -86,15 +91,15 @@ export default {
 const SUPABASE_URL = 'https://nntvdmunpudovuiwrccz.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Z5XoCu4LUyMZjnMPCUZ1wg_IgphMzcf';
 
-async function manterSupabaseAtivo() {
+async function manterSupabaseAtivo(env) {
   // Duas consultas diferentes e bem pequenas, para contar como uso real do banco.
   const tabelas = ['usuarios', 'dados_usuario'];
   for (const tabela of tabelas) {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}?select=id&limit=1`, {
         headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
+          apikey: chaveLeitura(env),
+          Authorization: `Bearer ${chaveLeitura(env)}`,
         },
       });
       console.log(`ping supabase ${tabela}: ${r.status}`);
@@ -298,4 +303,181 @@ async function mesmoTexto(a, b) {
   let d = 0;
   for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
   return d === 0 && a.length > 0;
+}
+
+// ===================== LOGIN E ACESSO AO BANCO =====================
+// O banco fica fechado (RLS) para a chave publica. So este worker, com a chave
+// secreta (SUPABASE_SERVICE_KEY), le e grava. Ele confere quem esta logado e
+// deixa cada usuario mexer apenas nos proprios registros. O admin ve tudo.
+//
+// Sessao: token assinado com SESSION_SECRET, guardado no navegador (psi_token).
+
+const TABELAS_APP = ['usuarios', 'dados_usuario', 'prontuarios', 'documentos_gerados', 'diario_avaliacao'];
+const DURACAO_SESSAO = 30 * 86400; // segundos
+const CAMPOS_ACESSO = ['acesso_docs', 'acesso_laudos', 'acesso_prontuario'];
+
+const jsonResp = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function chaveHmac(env) {
+  if (!env.SESSION_SECRET) throw new Error('SESSION_SECRET nao configurado');
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+async function criarToken(env, dados) {
+  const corpo = b64url(new TextEncoder().encode(JSON.stringify({ ...dados, exp: Math.floor(Date.now() / 1000) + DURACAO_SESSAO })));
+  const assinatura = await crypto.subtle.sign('HMAC', await chaveHmac(env), new TextEncoder().encode(corpo));
+  return corpo + '.' + b64url(assinatura);
+}
+async function lerToken(env, token) {
+  try {
+    const [corpo, ass] = String(token || '').split('.');
+    if (!corpo || !ass) return null;
+    const ok = await crypto.subtle.verify('HMAC', await chaveHmac(env), deB64url(ass), new TextEncoder().encode(corpo));
+    if (!ok) return null;
+    const dados = JSON.parse(new TextDecoder().decode(deB64url(corpo)));
+    if (!dados.exp || dados.exp < Date.now() / 1000) return null;
+    return dados;
+  } catch (e) { return null; }
+}
+
+function chaveBanco(env) { return env.SUPABASE_SERVICE_KEY || SUPABASE_KEY; }
+async function sb(env, caminho, opcoes = {}) {
+  const k = chaveBanco(env);
+  return fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, {
+    ...opcoes,
+    headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', ...(opcoes.headers || {}) },
+  });
+}
+async function sha256Hex(t) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function mesmaOrigem(request) {
+  const o = request.headers.get('Origin');
+  return !o || o === new URL(request.url).origin;
+}
+
+// limite de tentativas erradas por login: 8 a cada 15 minutos
+async function tentativas(env, login, errou) {
+  if (!env.BACKUPS) return 0;
+  const k = 'login-falhas/' + (await sha256Hex(String(login).toLowerCase()));
+  const atual = Number(await env.BACKUPS.get(k)) || 0;
+  if (errou) await env.BACKUPS.put(k, String(atual + 1), { expirationTtl: 900 });
+  return atual;
+}
+
+async function rotaLogin(request, env) {
+  if (request.method !== 'POST' || !mesmaOrigem(request)) return jsonResp({ error: 'nao permitido' }, 405);
+  let b; try { b = await request.json(); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
+  const login = String(b.login || '').trim(), senha = String(b.senha || '');
+  if (!login || !senha) return jsonResp({ error: 'Preencha login e senha.' }, 400);
+  if ((await tentativas(env, login, false)) >= 8) return jsonResp({ error: 'Muitas tentativas erradas. Espere 15 minutos.' }, 429);
+  const r = await sb(env, `usuarios?email=eq.${encodeURIComponent(login)}&select=id,nome,email,senha_hash,ativo`);
+  if (!r.ok) return jsonResp({ error: 'Erro no banco' }, 502);
+  const [u] = await r.json();
+  const hash = await sha256Hex(senha);
+  if (!u || !u.ativo || !(await mesmoTexto(hash, u.senha_hash || ''))) {
+    await tentativas(env, login, true);
+    return jsonResp({ error: u && !u.ativo ? 'Usuário bloqueado.' : 'Usuário ou senha incorretos.' }, 401);
+  }
+  const usuario = { id: u.id, nome: u.nome, email: u.email, isAdmin: u.email === 'admin' };
+  const token = await criarToken(env, { uid: u.id, adm: usuario.isAdmin });
+  return jsonResp({ token, usuario });
+}
+
+async function sessaoDoPedido(request, env) {
+  return lerToken(env, request.headers.get('X-Psi-Token'));
+}
+
+async function rotaSenha(request, env) {
+  if (request.method !== 'POST' || !mesmaOrigem(request)) return jsonResp({ error: 'nao permitido' }, 405);
+  const s = await sessaoDoPedido(request, env);
+  if (!s) return jsonResp({ error: 'sessao expirada' }, 401);
+  let b; try { b = await request.json(); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
+  const atual = String(b.atual || ''), nova = String(b.nova || '');
+  if (nova.length < 6) return jsonResp({ error: 'A nova senha precisa ter pelo menos 6 caracteres.' }, 400);
+  const r = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}&select=senha_hash`);
+  const [u] = r.ok ? await r.json() : [];
+  if (!u || !(await mesmoTexto(await sha256Hex(atual), u.senha_hash || ''))) return jsonResp({ error: 'Senha atual incorreta.' }, 403);
+  const w = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ senha_hash: await sha256Hex(nova), senha: '' }) });
+  if (!w.ok) return jsonResp({ error: 'Erro ao gravar' }, 502);
+  return jsonResp({ ok: true });
+}
+
+// tira campos de senha de qualquer resposta da tabela usuarios
+function semSenhas(texto) {
+  try {
+    const d = JSON.parse(texto);
+    const limpa = (o) => { if (o && typeof o === 'object') { delete o.senha; delete o.senha_hash; } return o; };
+    return JSON.stringify(Array.isArray(d) ? d.map(limpa) : limpa(d));
+  } catch (e) { return texto; }
+}
+
+async function rotaBanco(request, env, url) {
+  if (!mesmaOrigem(request)) return jsonResp({ error: 'origem nao permitida' }, 403);
+  const s = await sessaoDoPedido(request, env);
+  if (!s) return jsonResp({ error: 'sessao expirada' }, 401);
+
+  const caminho = url.pathname.slice('/api/db/'.length);
+  const tabela = decodeURIComponent(caminho);
+  if (!TABELAS_APP.includes(tabela)) return jsonResp({ error: 'tabela nao permitida' }, 403);
+  const metodo = request.method;
+  if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(metodo)) return jsonResp({ error: 'metodo nao permitido' }, 405);
+
+  let query = url.search ? url.search.slice(1) : '';
+  const params = new URLSearchParams(query);
+  let corpo = metodo === 'GET' || metodo === 'DELETE' ? undefined : await request.text();
+  const prefer = request.headers.get('Prefer') || '';
+
+  if (!s.adm) {
+    // nada de upsert, de juntar outras tabelas ou de chamar funcoes
+    if (params.has('on_conflict') || /resolution=/i.test(prefer) || (params.get('select') || '').includes('(')) {
+      return jsonResp({ error: 'consulta nao permitida' }, 403);
+    }
+    const uid = encodeURIComponent(s.uid);
+    if (tabela === 'usuarios') {
+      if (metodo !== 'GET' && metodo !== 'PATCH') return jsonResp({ error: 'nao permitido' }, 403);
+      query += (query ? '&' : '') + `id=eq.${uid}`;
+      if (metodo === 'PATCH') {
+        let b; try { b = JSON.parse(corpo || '{}'); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
+        const permitido = Object.keys(b).every(k => k === 'nome');
+        if (!permitido) return jsonResp({ error: 'so o nome pode ser alterado aqui' }, 403);
+      }
+    } else {
+      // tudo que nao e GET/PATCH/DELETE com filtro do proprio usuario fica bloqueado
+      if (metodo !== 'POST') query += (query ? '&' : '') + `usuario_id=eq.${uid}`;
+      if (metodo === 'POST' || metodo === 'PATCH') {
+        let b; try { b = JSON.parse(corpo || 'null'); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
+        const linhas = Array.isArray(b) ? b : [b];
+        if (!linhas.length || linhas.some(l => !l || typeof l !== 'object')) return jsonResp({ error: 'corpo invalido' }, 400);
+        for (const l of linhas) {
+          if (metodo === 'POST' && String(l.usuario_id) !== String(s.uid)) return jsonResp({ error: 'registro de outro usuario' }, 403);
+          if (metodo === 'PATCH' && 'usuario_id' in l && String(l.usuario_id) !== String(s.uid)) return jsonResp({ error: 'registro de outro usuario' }, 403);
+        }
+        // as liberacoes de modulo (acesso_*) so o admin muda: mantem as que estao no banco
+        if (tabela === 'dados_usuario' && linhas.some(l => l.dados)) {
+          const r = await sb(env, `dados_usuario?usuario_id=eq.${uid}&select=dados`);
+          const atual = r.ok ? ((await r.json())[0] || {}).dados || {} : {};
+          for (const l of linhas) if (l.dados && typeof l.dados === 'object') {
+            for (const c of CAMPOS_ACESSO) { if (c in atual) l.dados[c] = atual[c]; else delete l.dados[c]; }
+          }
+          corpo = JSON.stringify(Array.isArray(b) ? linhas : linhas[0]);
+        }
+      }
+    }
+  }
+
+  const cab = { 'Content-Type': 'application/json' };
+  if (prefer) cab.Prefer = prefer;
+  const range = request.headers.get('Range');
+  if (range) cab.Range = range;
+  const r = await sb(env, `${caminho}${query ? '?' + query : ''}`, { method: metodo, headers: cab, body: corpo });
+  let texto = await r.text();
+  if (tabela === 'usuarios' && texto) texto = semSenhas(texto);
+  const h = { 'Content-Type': r.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' };
+  const cr = r.headers.get('Content-Range');
+  if (cr) h['Content-Range'] = cr;
+  return new Response(r.status === 204 ? null : texto, { status: r.status, headers: h });
 }
