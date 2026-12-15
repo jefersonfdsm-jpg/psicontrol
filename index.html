@@ -1238,32 +1238,6 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
     <div class="ini-pacs" id="lista-rendas"></div>
   </div>
 
-  <!-- RENDA FIXA -->
-  <div id="page-renda-fixa" class="page">
-    <div class="breadcrumb">
-      <span class="crumb" onclick="showPage('home')">Início</span><span>›</span>
-      <span class="current" id="renda-breadcrumb"></span>
-    </div>
-    <div class="page-header">
-      <div><h2 id="renda-page-nome"></h2><p id="renda-page-sub"></p></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-outline btn-sm" onclick="editRendaFixa()">✏️ Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteRendaFixa()">🗑 Excluir</button>
-      </div>
-    </div>
-    <div class="cards-row cols-3" id="renda-stats"></div>
-    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:14px;">Histórico de Lançamentos</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Mês</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
-        <tbody id="renda-lancamentos"></tbody>
-      </table>
-    </div>
-    <div style="margin-top:16px;">
-      <button class="btn btn-primary" onclick="lancarRendaMes()">+ Lançar mês atual</button>
-    </div>
-  </div>
-
   <!-- FINANCEIRO -->
   <div id="page-financeiro" class="page">
     <div class="fin-abas" id="fin-abas-financeiro"></div>
@@ -1321,6 +1295,10 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
 
   <!-- RENDAS FIXAS -->
   <div id="page-renda-fixa" class="page">
+    <div class="breadcrumb">
+      <span class="crumb" onclick="showPage('home')">Início</span><span>›</span>
+      <span class="current" id="renda-breadcrumb"></span>
+    </div>
     <div class="page-header">
       <div><h2 id="renda-page-nome"></h2><p id="renda-page-sub"></p></div>
       <div style="display:flex;gap:8px;">
@@ -1616,23 +1594,6 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-renda-fixa">
-  <div class="modal">
-    <h3 id="modal-renda-title">Nova Renda Fixa</h3>
-    <div class="form-row"><div class="field"><label>Nome / Emprego</label><input id="renda-nome" type="text" placeholder="Ex: CAPS, Escola, Consultório Particular"></div></div>
-    <div class="form-row cols-2">
-      <div class="field"><label>Valor Mensal (R$)</label><input id="renda-valor" type="number" min="0" step="0.01" placeholder="Ex: 3500.00"></div>
-      <div class="field"><label>Dia de Recebimento</label><input id="renda-dia" type="number" min="1" max="31" placeholder="Ex: 5"></div>
-    </div>
-    <div class="form-row"><div class="field"><label>Cor</label><input id="renda-cor" type="color" value="#4ecdc4" style="height:38px;padding:4px;"></div></div>
-    <div class="form-row"><div class="field"><label>Observações</label><textarea id="renda-obs" placeholder="Informações adicionais..."></textarea></div></div>
-    <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModals()">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarRendaFixa()">Salvar</button>
-    </div>
-  </div>
-</div>
-
 <div class="modal-overlay" id="modal-lancar-renda">
   <div class="modal">
     <h3>Lançar Recebimento</h3>
@@ -1680,13 +1641,7 @@ let currentClinicaId=null, currentPacienteId=null, currentFinTipo='receita';
 let currentRelPasta=null, editingClinicaId=null, editingTesteId=null, editingSessaoId=null;
 
 // STORAGE
-function saveAll() {
-  localStorage.setItem('psicontrol_data', JSON.stringify(state));
-  const now = new Date().toLocaleString('pt-BR');
-  localStorage.setItem('psicontrol_lastsave', now);
-  document.getElementById('last-save-txt').textContent = 'Salvo: '+now;
-  showToast('💾 Dados salvos!');
-}
+// saveAll() fica mais abaixo (versao que grava na nuvem)
 
 function recalcularLancamentos(){
   if(!confirm('Isso vai recalcular todos os lançamentos automáticos de sessões com base nos valores e repasses atuais. Continuar?')) return;

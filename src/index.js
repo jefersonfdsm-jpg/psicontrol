@@ -7,6 +7,16 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/ia' && request.method === 'POST') {
+      // So aceita chamadas feitas pelas paginas do proprio PsiControl,
+      // para que outros sites nao gastem a chave da Anthropic.
+      const origem = request.headers.get('Origin') || '';
+      if (origem !== url.origin) {
+        return new Response(JSON.stringify({ error: 'Origem nao permitida' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       let body;
       try {
         body = await request.json();
@@ -41,7 +51,8 @@ export default {
         },
         body: JSON.stringify({
           model: 'claude-sonnet-4-6',
-          max_tokens: body.max_tokens || 1000,
+          // limite de gasto por chamada
+          max_tokens: Math.min(Number(body.max_tokens) || 1000, 4000),
           messages: [{ role: 'user', content: prompt }],
         }),
       });

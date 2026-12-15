@@ -1,4 +1,4 @@
-const CACHE = 'psicontrol-v13';
+const CACHE = 'psicontrol-v14';
 const ASSETS = ['/'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,9 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  if(e.request.method !== 'GET') return;          // POST (ex.: /api/ia) nao vai para o cache
   if(e.request.url.includes('supabase.co')) return;
+  if(new URL(e.request.url).pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

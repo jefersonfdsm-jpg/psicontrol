@@ -1,0 +1,16 @@
+# Arquivos que NAO podem ser servidos pelo site (wrangler le esta lista).
+# Sem isso, tudo que esta na pasta vira endereco publico.
+.git
+.gitignore
+.assetsignore
+.wrangler
+Claude outputs
+Console.txt
+src
+functions
+wrangler.toml
+*.sh
+*.md
+*.json.bak
+PsiControl-backup_*
+node_modules
