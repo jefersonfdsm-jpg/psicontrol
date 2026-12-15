@@ -1663,7 +1663,7 @@ function recalcularLancamentos(){
     const valorRepasse=repasse>0?parseFloat((bruto*repasse/100).toFixed(2)):0;
     const valorLiquido=parseFloat((bruto-valorRepasse).toFixed(2));
     const labelTipo=s.tipo==='anamnese'?'Anamnese':s.tipo==='avaliacao'?'Avaliação Neuropsicológica':s.tipo==='pacote'?'Pacote 4 Sessões':'Sessão';
-    state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'receita',desc:`${labelTipo} – ${p.nome}`,valor:valorLiquido,data:s.data,cat:'Sessão',auto:true});
+    state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'receita',desc:`${labelTipo} – ${p.nome}`,valor:bruto,data:s.data,cat:'Sessão',auto:true});
     if(valorRepasse>0) state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'gasto',desc:`Repasse clínica (${repasse}%) – ${c?.nome||''}`,valor:valorRepasse,data:s.data,cat:'Repasse Clínica',auto:true});
   });
   saveAll();
@@ -1693,7 +1693,7 @@ function _recalcularLancamentosSilencioso(){
     const valorRepasse=repasse>0?parseFloat((bruto*repasse/100).toFixed(2)):0;
     const valorLiquido=parseFloat((bruto-valorRepasse).toFixed(2));
     const labelTipo=s.tipo==='anamnese'?'Anamnese':s.tipo==='avaliacao'?'Avaliação Neuropsicológica':s.tipo==='pacote'?'Pacote 4 Sessões':'Sessão';
-    state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'receita',desc:`${labelTipo} – ${p.nome}`,valor:valorLiquido,data:s.data,cat:'Sessão',auto:true});
+    state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'receita',desc:`${labelTipo} – ${p.nome}`,valor:bruto,data:s.data,cat:'Sessão',auto:true});
     if(valorRepasse>0) state.financeiro.push({id:uid(),sessaoId:s.id,tipo:'gasto',desc:`Repasse clínica (${repasse}%) – ${c?.nome||''}`,valor:valorRepasse,data:s.data,cat:'Repasse Clínica',auto:true});
   });
   localStorage.setItem('psicontrol_data', JSON.stringify(state));
@@ -3016,7 +3016,7 @@ function salvarSessao(){
     if(s) Object.assign(s,dados);
     if(dados.status==='realizada' && dados.cobr==='pago' && (statusAnterior!=='realizada'||cobrAnterior!=='pago') && valorSessao>0){
       if(!state.financeiro.find(f=>f.sessaoId===editingSessaoId&&f.auto&&f.tipo==='receita')){
-        state.financeiro.push({id:uid(),sessaoId:editingSessaoId,tipo:'receita',desc:`${labelTipo} – ${p?.nome||'Paciente'}`,valor:valorLiquido,data,cat:'Sessão',auto:true});
+        state.financeiro.push({id:uid(),sessaoId:editingSessaoId,tipo:'receita',desc:`${labelTipo} – ${p?.nome||'Paciente'}`,valor:valorSessao,data,cat:'Sessão',auto:true});
         if(valorRepasse>0) state.financeiro.push({id:uid(),sessaoId:editingSessaoId,tipo:'gasto',desc:`Repasse clínica (${repasse}%) – ${c?.nome||''}`,valor:valorRepasse,data,cat:'Repasse Clínica',auto:true});
       }
     }
@@ -3029,7 +3029,7 @@ function salvarSessao(){
     state.sessoes.push({id:novaId,pacienteId:currentPacienteId,...dados});
     // Só lança financeiro se pago (pacote isento não lança)
     if(dados.status==='realizada' && dados.cobr==='pago' && valorSessao>0){
-      state.financeiro.push({id:uid(),sessaoId:novaId,tipo:'receita',desc:`${labelTipo} – ${p?.nome||'Paciente'}`,valor:valorLiquido,data,cat:'Sessão',auto:true});
+      state.financeiro.push({id:uid(),sessaoId:novaId,tipo:'receita',desc:`${labelTipo} – ${p?.nome||'Paciente'}`,valor:valorSessao,data,cat:'Sessão',auto:true});
       if(valorRepasse>0) state.financeiro.push({id:uid(),sessaoId:novaId,tipo:'gasto',desc:`Repasse clínica (${repasse}%) – ${c?.nome||''}`,valor:valorRepasse,data,cat:'Repasse Clínica',auto:true});
       const msgPacote=tipo==='pacote'?` (1ª de 4 — próximas 3 serão isentas automaticamente)`:'';
       showToast(`✅ Sessão registrada! Receita líquida: ${formatMoney(valorLiquido)}${valorRepasse>0?' · Repasse '+formatMoney(valorRepasse):''}${msgPacote}`);
