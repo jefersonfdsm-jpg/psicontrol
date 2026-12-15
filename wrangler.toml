@@ -11,3 +11,8 @@ run_worker_first = ["/api/*"]
 # rodando na nuvem da Cloudflare — nao depende do computador estar ligado.
 [triggers]
 crons = ["0 */4 * * *"]
+
+# Copias automaticas do banco (ver fazerBackup em src/index.js)
+[[kv_namespaces]]
+binding = "BACKUPS"
+id = "30e4da0990c14d78b95f5872f6f014ce"
