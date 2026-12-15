@@ -509,8 +509,25 @@ function fazerLogout(){if(!confirm('Sair?'))return;usuarioLogado=null;localStora
 function verificarSessao(){
   // aproveita a sessao do PsiControl quando o modulo ainda nao tem a sua
   const s=localStorage.getItem('psi_sessao_docs')||localStorage.getItem('psi_sessao');
-  if(s){try{usuarioLogado=JSON.parse(s);document.getElementById('login-screen').classList.add('hidden');document.getElementById('sidebar-username').textContent=usuarioLogado.nome;carregarDados().then(()=>{carregarPerfil();preencherSelects();showPage('home');});return;}catch(e){}}
+  if(s){try{usuarioLogado=JSON.parse(s);document.getElementById('login-screen').classList.add('hidden');document.getElementById('sidebar-username').textContent=usuarioLogado.nome;
+    temAcessoDocs().then(ok=>{
+      if(!ok){
+        usuarioLogado=null;
+        document.getElementById('login-screen').classList.remove('hidden');
+        setErro('Acesso não autorizado ao módulo Documentos. Solicite ao administrador.');
+        return;
+      }
+      carregarDados().then(()=>{carregarPerfil();preencherSelects();showPage('home');});
+    });
+    return;}catch(e){}}
   setTimeout(()=>document.getElementById('login-email').focus(),300);
+}
+async function temAcessoDocs(){
+  if(usuarioLogado.isAdmin||usuarioLogado.email==='admin') return true;
+  try{
+    const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    return !!(rows&&rows[0]&&rows[0].dados&&rows[0].dados.acesso_docs);
+  }catch(e){ return false; }
 }
 
 // DADOS

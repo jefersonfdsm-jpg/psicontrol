@@ -17,8 +17,15 @@ export default {
         });
       }
       // O cabecalho Origin pode ser forjado fora do navegador: exige tambem login
-      if (!(await sessaoDoPedido(request, env))) {
+      const sessaoIa = await sessaoDoPedido(request, env);
+      if (!sessaoIa) {
         return jsonResp({ error: 'sessao expirada' }, 401);
+      }
+      // a IA so e usada pelo modulo de Laudos: exige a mesma liberacao
+      if (!sessaoIa.adm) {
+        const r = await sb(env, `dados_usuario?usuario_id=eq.${encodeURIComponent(sessaoIa.uid)}&select=dados`);
+        const d = r.ok ? (((await r.json())[0] || {}).dados || {}) : {};
+        if (!d.acesso_laudos) return jsonResp({ error: 'modulo nao liberado para este usuario' }, 403);
       }
 
       let body;
@@ -319,6 +326,7 @@ async function mesmoTexto(a, b) {
 const TABELAS_APP = ['usuarios', 'dados_usuario', 'prontuarios', 'documentos_gerados', 'diario_avaliacao'];
 const DURACAO_SESSAO = 30 * 86400; // segundos
 const CAMPOS_ACESSO = ['acesso_docs', 'acesso_laudos', 'acesso_prontuario'];
+const TABELA_MODULO = { documentos_gerados: 'acesso_docs', diario_avaliacao: 'acesso_laudos', prontuarios: 'acesso_prontuario' };
 
 const jsonResp = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -441,6 +449,16 @@ async function rotaBanco(request, env, url) {
       return jsonResp({ error: 'consulta nao permitida' }, 403);
     }
     const uid = encodeURIComponent(s.uid);
+    // tabelas de modulo exigem a liberacao correspondente (antes isso so era conferido no navegador)
+    const campoModulo = TABELA_MODULO[tabela];
+    if (campoModulo) {
+      const r = await sb(env, `dados_usuario?usuario_id=eq.${uid}&select=dados`);
+      const dadosU = r.ok ? (((await r.json())[0] || {}).dados || {}) : {};
+      if (!dadosU[campoModulo]) {
+        if (metodo === 'GET') return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        return jsonResp({ error: 'modulo nao liberado para este usuario' }, 403);
+      }
+    }
     if (tabela === 'usuarios') {
       if (metodo !== 'GET' && metodo !== 'PATCH') return jsonResp({ error: 'nao permitido' }, 403);
       query += (query ? '&' : '') + `id=eq.${uid}`;

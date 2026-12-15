@@ -3697,18 +3697,22 @@ async function fazerLogin() {
 }
 
 async function aplicarAcessoLaudos() {
+  // Mostra cada módulo restrito só para quem tem a liberação (o servidor também confere)
   if (!usuarioLogado) return;
-  const alvos = [document.getElementById('card-laudos'), document.getElementById('nav-laudos')].filter(Boolean);
-  if (!alvos.length) return;
-  const mostrar = v => alvos.forEach(el => { el.style.display = v ? '' : 'none'; });
-  if (usuarioLogado.isAdmin) { mostrar(true); return; }
+  const MODS = {
+    acesso_laudos:     ['card-laudos', 'nav-laudos'],
+    acesso_docs:       ['card-documentos', 'nav-mod-documentos'],
+    acesso_prontuario: ['card-prontuario', 'nav-mod-prontuario'],
+  };
+  const mostrar = (campo, v) => MODS[campo].map(id => document.getElementById(id)).filter(Boolean)
+    .forEach(el => { el.style.display = v ? '' : 'none'; });
+  if (usuarioLogado.isAdmin) { Object.keys(MODS).forEach(c => mostrar(c, true)); return; }
+  let dados = {};
   try {
     const rows = await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
-    const acesso = rows && rows[0] && rows[0].dados && rows[0].dados.acesso_laudos;
-    mostrar(!!acesso);
-  } catch (e) {
-    mostrar(false);
-  }
+    dados = (rows && rows[0] && rows[0].dados) || {};
+  } catch (e) {}
+  Object.keys(MODS).forEach(c => mostrar(c, !!dados[c]));
 }
 
 async function irParaModulo(modulo) {

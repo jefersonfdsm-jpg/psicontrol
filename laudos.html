@@ -410,6 +410,20 @@ async function verificarSessao(){
 }
 
 async function iniciarApp(){
+  // confere a liberação do módulo (o servidor também confere)
+  let ok=usuarioLogado.isAdmin||usuarioLogado.email==='admin';
+  if(!ok){
+    try{
+      const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+      ok=!!(rows&&rows[0]&&rows[0].dados&&rows[0].dados.acesso_laudos);
+    }catch(e){ ok=false; }
+  }
+  if(!ok){
+    usuarioLogado=null;
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('login-error').textContent='Acesso não autorizado ao módulo de Avaliação. Solicite ao administrador.';
+    return;
+  }
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('user-nome-sidebar').textContent=usuarioLogado.nome;
   await carregarDados();
