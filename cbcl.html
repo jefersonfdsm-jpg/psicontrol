@@ -373,7 +373,7 @@ try{ if(localStorage.getItem('psi_sessao_cbcl')||localStorage.getItem('psi_sessa
       </div>
     </div>
     <div class="progress-wrap">
-      <div class="progress-bar-label"><span id="p2-progress-txt">0 de 112 respondidos</span><span id="p2-pct">0%</span></div>
+      <div class="progress-bar-label"><span id="p2-progress-txt">0 de 119 respondidos</span><span id="p2-pct">0%</span></div>
       <div class="progress-bar"><div class="progress-fill" id="p2-bar" style="width:0%"></div></div>
     </div>
     <div style="background:rgba(46,110,151,.07);border:1px solid rgba(46,110,151,.2);border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:.83rem;color:var(--accent2);line-height:1.6;">
@@ -769,32 +769,77 @@ const CBCL_ITENS = [
 ];
 
 // Subescalas CBCL 6-18 (itens por síndrome)
-const CBCL_SUBESCALAS = {
-  'Ansiedade/Depressão': [14,29,30,31,32,33,35,45,50,52,71,91,112],
-  'Isolamento/Depressão': [5,42,65,69,75,102,103,111],
-  'Queixas Somáticas': [47,51,54,'56a','56b','56c','56d','56e','56f','56g'],
-  'Problemas Sociais': [11,12,25,27,34,36,38,48,62,64],
-  'Problemas de Pensamento': [9,18,40,46,58,66,70,76,83,84,85],
-  'Problemas de Atenção': [1,4,8,10,13,17,41,61,78,80],
-  'Comportamento Transgressor': [2,26,28,39,43,63,67,72,81,82,90,96,99,101,105,106],
-  'Comportamento Agressivo': [3,7,16,19,20,21,22,23,37,57,68,74,86,87,88,89,93,94,95,97,104],
-};
-// Bandas: Internalização = Ansiedade+Isolamento+Queixas; Externalização = Transgressor+Agressivo
-const INTERNALIZ=['Ansiedade/Depressão','Isolamento/Depressão','Queixas Somáticas'];
-const EXTERNALIZ=['Comportamento Transgressor','Comportamento Agressivo'];
+// ===================== CORREÇÃO (estrutura do perfil oficial ASEBA, CBCL/6-18, 2001) =====================
+// Composição das escalas conferida com o perfil de exemplo publicado pela ASEBA (aseba.org, cbclprofile.pdf).
+// As tabelas de conversão bruto -> T (por sexo e faixa etária) NÃO são públicas: o T de cada escala é
+// digitado pelo profissional (manual ou programa oficial). Sem T, não se atribui faixa.
+const CBCL_SINDROMES = [
+  {k:'ansdep', nome:'Ansiedade/Depressão',            itens:[14,29,30,31,32,33,35,45,50,52,71,91,112]},
+  {k:'isodep', nome:'Isolamento/Depressão',           itens:[5,42,65,69,75,102,103,111]},
+  {k:'somat',  nome:'Queixas Somáticas',              itens:[47,49,51,54,'56a','56b','56c','56d','56e','56f','56g']},
+  {k:'social', nome:'Problemas Sociais',              itens:[11,12,25,27,34,36,38,48,62,64,79]},
+  {k:'pens',   nome:'Problemas de Pensamento',        itens:[9,18,40,46,58,59,60,66,70,76,83,84,85,92,100]},
+  {k:'aten',   nome:'Problemas de Atenção',           itens:[1,4,8,10,13,17,41,61,78,80]},
+  {k:'regras', nome:'Comportamento de Quebrar Regras',itens:[2,26,28,39,43,63,67,72,73,81,82,90,96,99,101,105,106]},
+  {k:'agress', nome:'Comportamento Agressivo',        itens:[3,16,19,20,21,22,23,37,57,68,86,87,88,89,94,95,97,104]},
+];
+const CBCL_INTERN = ['ansdep','isodep','somat'];
+const CBCL_EXTERN = ['regras','agress'];
+const CBCL_DSM = [
+  {k:'dsm_dep',  nome:'Problemas Depressivos',                       itens:[5,14,18,24,35,52,54,76,77,91,100,102,103]},
+  {k:'dsm_ans',  nome:'Problemas de Ansiedade',                      itens:[11,29,30,31,45,47,50,71,112]},
+  {k:'dsm_som',  nome:'Problemas Somáticos',                         itens:['56a','56b','56c','56d','56e','56f','56g']},
+  {k:'dsm_tdah', nome:'Problemas de Déficit de Atenção/Hiperatividade', itens:[4,8,10,41,78,93,104]},
+  {k:'dsm_tod',  nome:'Problemas de Oposição e Desafio',             itens:[3,22,23,86,95]},
+  {k:'dsm_cond', nome:'Problemas de Conduta',                        itens:[15,16,21,26,28,37,39,43,57,67,72,81,82,90,97,101,106]},
+];
+const CBCL_2007 = [
+  {k:'sct',     nome:'Tempo Cognitivo Lento',              itens:[13,17,80,102]},
+  {k:'toc',     nome:'Problemas Obsessivo-Compulsivos',    itens:[9,31,32,52,66,84,85,112]},
+  {k:'estresse',nome:'Problemas de Estresse',              itens:[3,8,9,11,31,34,45,47,50,52,69,87,103,111]},
+];
+const CBCL_OUTROS   = [6,7,15,24,44,53,55,'56h',74,77,93,98,107,108,109,110];
+const CBCL_CRITICOS = [6,15,18,40,57,59,67,70,72,91,105,107];
+// Compatibilidade com o resto da página (rótulo da síndrome de cada item)
+const CBCL_SUBESCALAS = Object.fromEntries(CBCL_SINDROMES.map(s=>[s.nome,s.itens]));
 
-// Pontos de corte CBCL (T-scores aproximados — limítrofe ≥60, clínico ≥63 para subescalas; internaliz/externaliz/total: limítrofe ≥60, clínico ≥63)
-function classificar(escore,max){
-  const pct=escore/max*100;
-  if(pct>=85)return'clínico';
-  if(pct>=70)return'limítrofe';
-  return'normal';
+// Faixas do perfil oficial. Síndromes, DSM e 2007: limítrofe 65–69, clínico ≥70.
+// Internalização, Externalização e Total: limítrofe 60–63, clínico ≥64.
+function faixaT(t, amplo){
+  if(t===undefined||t===null||t===''||isNaN(t)) return null;
+  t=Number(t);
+  if(amplo) return t>=64?'clínico':t>=60?'limítrofe':'normal';
+  return t>=70?'clínico':t>=65?'limítrofe':'normal';
+}
+function escH(t){return String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// Escores brutos a partir das respostas (aplicações antigas também são recalculadas por aqui)
+function calcCbcl(resp){
+  const soma=itens=>itens.reduce((a,n)=>a+(Number(resp[n])||0),0);
+  const bruto={};
+  [...CBCL_SINDROMES,...CBCL_DSM,...CBCL_2007].forEach(s=>bruto[s.k]=soma(s.itens));
+  bruto.intern=CBCL_INTERN.reduce((a,k)=>a+bruto[k],0);
+  bruto.extern=CBCL_EXTERN.reduce((a,k)=>a+bruto[k],0);
+  bruto.total=soma(CBCL_ITENS.map(i=>i.n));
+  const faltando=CBCL_ITENS.filter(i=>resp[i.n]===undefined).length;
+  return {bruto,faltando};
+}
+// Lista de escalas na ordem do perfil: [chave, nome, amplo?, grupo]
+function escalasCbcl(){
+  return [
+    ...CBCL_SINDROMES.map(s=>[s.k,s.nome,false,'Escalas de Síndromes']),
+    ['intern','Internalização',true,'Internalização, Externalização e Total'],
+    ['extern','Externalização',true,'Internalização, Externalização e Total'],
+    ['total','Total de Problemas',true,'Internalização, Externalização e Total'],
+    ...CBCL_DSM.map(s=>[s.k,s.nome,false,'Escalas Orientadas pelo DSM']),
+    ...CBCL_2007.map(s=>[s.k,s.nome,false,'Escalas 2007']),
+  ];
 }
 
 function renderParte2(){
   const resp=Object.keys(apAtual.respostas).length;
-  const pct=Math.round(resp/112*100);
-  document.getElementById('p2-progress-txt').textContent=`${resp} de 112 respondidos`;
+  const pct=Math.round(resp/CBCL_ITENS.length*100);
+  document.getElementById('p2-progress-txt').textContent=`${resp} de ${CBCL_ITENS.length} respondidos`;
   document.getElementById('p2-pct').textContent=pct+'%';
   document.getElementById('p2-bar').style.width=pct+'%';
 
@@ -837,8 +882,8 @@ function respCbcl(n,v){
   if(desc)desc.style.display=v>0?'block':'none';
   // Atualiza progresso
   const resp=Object.keys(apAtual.respostas).length;
-  const pct=Math.round(resp/112*100);
-  document.getElementById('p2-progress-txt').textContent=`${resp} de 112 respondidos`;
+  const pct=Math.round(resp/CBCL_ITENS.length*100);
+  document.getElementById('p2-progress-txt').textContent=`${resp} de ${CBCL_ITENS.length} respondidos`;
   document.getElementById('p2-pct').textContent=pct+'%';
   document.getElementById('p2-bar').style.width=pct+'%';
   // Marca item como respondido
@@ -861,31 +906,16 @@ function respCbcl(n,v){
 }
 
 function finalizarCbcl(){
-  const resp=Object.keys(apAtual.respostas).length;
-  if(resp<100){if(!confirm(`Ainda faltam ${112-resp} itens sem resposta. Deseja finalizar mesmo assim?`))return;}
-
-  // Calcula escores por subescala
-  const escores={};
-  Object.entries(CBCL_SUBESCALAS).forEach(([sub,itens])=>{
-    let score=0,max=itens.length*2;
-    itens.forEach(n=>{score+=(apAtual.respostas[n]||0);});
-    escores[sub]={score,max,pct:Math.round(score/max*100),classif:classificar(score,max)};
-  });
-
-  // Internalização
-  let intScore=0,intMax=0;
-  INTERNALIZ.forEach(s=>{intScore+=escores[s].score;intMax+=escores[s].max;});
-
-  // Externalização
-  let extScore=0,extMax=0;
-  EXTERNALIZ.forEach(s=>{extScore+=escores[s].score;extMax+=escores[s].max;});
-
-  // Total
-  let totalScore=Object.values(apAtual.respostas).reduce((a,v)=>a+(v||0),0);
-  let totalMax=112*2;
-
+  const faltando=CBCL_ITENS.filter(i=>apAtual.respostas[i.n]===undefined).length;
+  if(faltando>8){
+    if(!confirm(`Faltam ${faltando} itens sem resposta. O manual da ASEBA orienta não pontuar o Total de Problemas quando faltam mais de 8 itens. Finalizar mesmo assim?`))return;
+  } else if(faltando>0){
+    if(!confirm(`Faltam ${faltando} itens sem resposta (contam como 0). Finalizar?`))return;
+  }
+  const {bruto}=calcCbcl(apAtual.respostas);
   const ap={
     id:uid(),
+    versaoCorrecao:2,
     pacienteId:apAtual.pacienteId,
     pacienteNome:apAtual.parte1.nome||apAtual.pacienteNome,
     nascimento:apAtual.parte1.nasc||apAtual.nascimento,
@@ -897,150 +927,203 @@ function finalizarCbcl(){
     parte1:{...apAtual.parte1},
     respostas:{...apAtual.respostas},
     descricoes:{...apAtual.descricoes},
-    escores,
-    internaliz:{score:intScore,max:intMax,classif:classificar(intScore,intMax)},
-    externaliz:{score:extScore,max:extMax,classif:classificar(extScore,extMax)},
-    total:{score:totalScore,max:totalMax,classif:classificar(totalScore,totalMax)},
-    classificacaoTotal:classificar(totalScore,totalMax),
+    bruto,
+    tscores:{},
   };
   cbclState.aplicacoes.push(ap);
   salvarCbcl();
   mostrarResultado(ap);
 }
 
+const CBCL_COR={normal:'var(--success)',limítrofe:'var(--accent3)',clínico:'var(--danger)'};
+const CBCL_COR_PDF={normal:'#2F7A63',limítrofe:'#A9711A',clínico:'#B3261E'};
+
+// Gráfico de perfil no estilo do perfil oficial: barras em T (50–100) e linhas tracejadas da faixa limítrofe
+function perfilSvg(ap, chaves, amplo, cores){
+  const n=chaves.length, colW=amplo?120:78, W=40+n*colW, H=230, top=10, base=170;
+  const y=t=>base-(Math.max(50,Math.min(100,t))-50)/50*(base-top);
+  const [l1,l2]=amplo?[60,64]:[65,70];
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="max-width:100%;font-family:Arial,sans-serif">`;
+  [50,60,70,80,90,100].forEach(t=>{s+=`<text x="30" y="${y(t)+3}" font-size="9" text-anchor="end" fill="#666">${t}</text><line x1="34" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>`;});
+  s+=`<line x1="34" x2="${W}" y1="${y(l1)}" y2="${y(l1)}" stroke="#333" stroke-dasharray="4 3"/><line x1="34" x2="${W}" y1="${y(l2)}" y2="${y(l2)}" stroke="#333" stroke-dasharray="4 3"/>`;
+  chaves.forEach(([k,nome],i)=>{
+    const x=40+i*colW, t=ap.tscores?.[k], f=faixaT(t,amplo);
+    s+=`<line x1="${x-3}" x2="${x-3}" y1="${top}" y2="${base}" stroke="#ccc"/>`;
+    if(f){
+      s+=`<rect x="${x+colW*0.18}" y="${y(t)}" width="${colW*0.55}" height="${base-y(t)}" fill="${cores[f]}" opacity=".85"/>`;
+      s+=`<text x="${x+colW*0.45}" y="${y(t)-4}" font-size="10" text-anchor="middle" font-weight="bold">${escH(t)}</text>`;
+    } else {
+      s+=`<text x="${x+colW*0.45}" y="${base-6}" font-size="9" text-anchor="middle" fill="#999">T —</text>`;
+    }
+    const palavras=nome.split(/[\s/]+/); let linha='',linhas=[];
+    palavras.forEach(p=>{if((linha+' '+p).trim().length>(amplo?18:13)){linhas.push(linha);linha=p;}else linha=(linha+' '+p).trim();});
+    linhas.push(linha);
+    linhas.slice(0,3).forEach((l,j)=>{s+=`<text x="${x+colW*0.45}" y="${base+14+j*11}" font-size="9" text-anchor="middle">${escH(l)}</text>`;});
+  });
+  s+=`<line x1="34" x2="${W}" y1="${base}" y2="${base}" stroke="#333"/></svg>`;
+  return s;
+}
+
 function mostrarResultado(ap){
-  const clMap={normal:'normal',limítrofe:'limítrofe',clínico:'clinico'};
-  const icMap={normal:'🟢',limítrofe:'🟡',clínico:'🔴'};
-  const corMap={normal:'var(--success)',limítrofe:'var(--accent3)',clínico:'var(--danger)'};
+  ap.bruto=calcCbcl(ap.respostas||{}).bruto;   // sempre pela composição oficial
+  ap.tscores=ap.tscores||{};
+  window._cbclApAtual=ap;
+  const faltando=calcCbcl(ap.respostas||{}).faltando;
+  const grupos={};
+  escalasCbcl().forEach(e=>{(grupos[e[3]]=grupos[e[3]]||[]).push(e);});
+  const linhas=Object.entries(grupos).map(([g,lista])=>`
+    <tr><td colspan="4" style="background:var(--surface2);font-weight:700;font-size:.8rem;">${g}</td></tr>
+    ${lista.map(([k,nome,amplo])=>{
+      const f=faixaT(ap.tscores[k],amplo);
+      return`<tr>
+        <td style="font-size:.85rem;${amplo?'font-weight:600':''}">${nome}</td>
+        <td style="text-align:center;font-weight:600;">${ap.bruto[k]}</td>
+        <td style="text-align:center;"><input type="number" min="50" max="100" step="1" value="${escH(ap.tscores[k]??'')}" data-k="${k}" class="cbcl-t-input" style="width:70px;padding:4px 6px;text-align:center;" oninput="atualizarFaixaT(this,${amplo})"></td>
+        <td style="text-align:center;font-weight:600;color:${f?CBCL_COR[f]:'var(--text3)'}" id="faixa-${k}">${f||'—'}</td>
+      </tr>`;}).join('')}`).join('');
 
-  // Box principal
+  const criticos=CBCL_CRITICOS.filter(n=>(ap.respostas[n]||0)>0).map(n=>CBCL_ITENS.find(i=>String(i.n)===String(n))).filter(Boolean);
+
   document.getElementById('cbcl-resultado-box').innerHTML=`
-    <div class="resultado-box ${clMap[ap.total.classif]||'normal'}">
-      <div style="font-size:2.5rem;margin-bottom:8px;">${icMap[ap.total.classif]||'🟢'}</div>
-      <div class="resultado-titulo">Escore Total — Faixa ${ap.total.classif.charAt(0).toUpperCase()+ap.total.classif.slice(1)}</div>
-      <div class="resultado-pontuacao">${ap.total.score}<span style="font-size:1.5rem;opacity:.5">/${ap.total.max}</span></div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">
-        Paciente: <strong>${ap.pacienteNome}</strong> · ${ap.sexo==='M'?'Masculino':'Feminino'} · ${ap.idade||'?'} anos · ${formatDate(ap.data)}<br>
-        Informante: ${ap.informante||'-'} (${ap.informGrau||'-'})
-      </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;font-size:.88rem;color:var(--text2);">
+      Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${ap.sexo==='M'?'Masculino':'Feminino'} · ${escH(ap.idade||'?')} anos · ${formatDate(ap.data)}<br>
+      Informante: ${escH(ap.informante||'-')} (${escH(ap.informGrau||'-')})
+      ${faltando>8?`<div style="margin-top:8px;color:var(--danger);font-weight:600;">⚠️ ${faltando} itens sem resposta — o manual orienta não pontuar o Total de Problemas com mais de 8 itens faltando.</div>`:''}
     </div>
-    <div class="cards-row cols-2" style="margin-bottom:20px;">
-      <div class="stat-card" style="border-color:${corMap[ap.internaliz.classif]}33;">
-        <div class="label">Internalização</div>
-        <div class="value" style="color:${corMap[ap.internaliz.classif]}">${ap.internaliz.score}<span style="font-size:1rem;opacity:.5">/${ap.internaliz.max}</span></div>
-        <div class="sub">Ansiedade · Isolamento · Queixas somáticas</div>
-        <div style="margin-top:8px;"><span class="badge badge-${clMap[ap.internaliz.classif]}">${ap.internaliz.classif}</span></div>
-      </div>
-      <div class="stat-card" style="border-color:${corMap[ap.externaliz.classif]}33;">
-        <div class="label">Externalização</div>
-        <div class="value" style="color:${corMap[ap.externaliz.classif]}">${ap.externaliz.score}<span style="font-size:1rem;opacity:.5">/${ap.externaliz.max}</span></div>
-        <div class="sub">Transgressor · Agressivo</div>
-        <div style="margin-top:8px;"><span class="badge badge-${clMap[ap.externaliz.classif]}">${ap.externaliz.classif}</span></div>
-      </div>
+    <div style="background:rgba(46,110,151,.07);border:1px solid rgba(46,110,151,.2);border-radius:10px;padding:12px 16px;font-size:.82rem;color:var(--text2);line-height:1.6;margin-bottom:16px;">
+      ℹ️ Os <strong>escores brutos</strong> abaixo já estão calculados com a composição oficial das escalas. Para a classificação, digite o <strong>escore T</strong> de cada escala obtido nas normas do manual ASEBA ou no programa oficial (normas por sexo e faixa etária). A faixa aparece automaticamente: síndromes, DSM e 2007 — limítrofe 65–69, clínico ≥ 70; Internalização, Externalização e Total — limítrofe 60–63, clínico ≥ 64.
     </div>
-
-    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:14px;">📊 Perfil por Subescala</h3>
-    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;">
-      ${Object.entries(ap.escores).map(([sub,e])=>`
-        <div class="subescala-bar">
-          <div class="subescala-bar-label">
-            <span style="font-size:.85rem;color:var(--text);">${sub}</span>
-            <span style="font-size:.82rem;font-weight:600;color:${corMap[e.classif]}">${e.score}/${e.max} — ${e.classif}</span>
-          </div>
-          <div class="subescala-bar-track">
-            <div class="subescala-bar-fill" style="width:${e.pct}%;background:${e.classif==='clínico'?'var(--danger)':e.classif==='limítrofe'?'var(--accent3)':'var(--success)'}"></div>
-          </div>
-        </div>`).join('')}
+    <div class="table-wrap" style="margin-bottom:12px;"><table>
+      <thead><tr><th>Escala</th><th style="text-align:center">Bruto</th><th style="text-align:center">Escore T</th><th style="text-align:center">Faixa</th></tr></thead>
+      <tbody>${linhas}</tbody>
+    </table></div>
+    <button class="btn btn-primary" onclick="salvarTscores()" style="margin-bottom:20px;">💾 Salvar escores T</button>
+    <div id="cbcl-perfis"></div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin:18px 0 10px;">⚠️ Itens Críticos</h3>
+    <div style="background:var(--surface2);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:.85rem;color:var(--text2);line-height:1.7;">
+      ${criticos.length?criticos.map(i=>`<div><strong>${i.n}.</strong> ${escH(i.texto)} — <strong>${ap.respostas[i.n]}</strong>${ap.descricoes?.[i.n]?` <i>(${escH(ap.descricoes[i.n])})</i>`:''}</div>`).join(''):'Nenhum item crítico pontuado.'}
     </div>
-
-    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:10px;">📋 Interpretação Clínica</h3>
-    <div style="background:var(--surface2);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:.87rem;color:var(--text2);line-height:1.7;">
-      ${gerarInterpretacao(ap)}
-    </div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:10px;">📋 Síntese</h3>
+    <div style="background:var(--surface2);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:.87rem;color:var(--text2);line-height:1.7;" id="cbcl-sintese">${gerarInterpretacao(ap)}</div>
     <div style="background:rgba(46,110,151,.07);border:1px solid rgba(46,110,151,.2);border-radius:10px;padding:12px 16px;font-size:.8rem;color:var(--text3);line-height:1.6;">
-      ⚠️ O CBCL é um instrumento de <strong>rastreio</strong>, não de diagnóstico. Resultados na faixa clínica ou limítrofe indicam necessidade de avaliação mais detalhada. Achenbach &amp; Rescorla (2001) · Versão brasileira: Bordin, Paula &amp; Duarte — UNIFESP.
+      O CBCL é um instrumento de <strong>rastreio</strong>, não de diagnóstico. Achenbach &amp; Rescorla (2001) · Versão brasileira: Bordin, Paula &amp; Duarte — UNIFESP.
     </div>`;
+  renderPerfisTela(ap);
 
-  // Detalhe: itens com escore 1 ou 2
   const itensAlterados=CBCL_ITENS.filter(i=>(ap.respostas[i.n]||0)>0).sort((a,b)=>(ap.respostas[b.n]||0)-(ap.respostas[a.n]||0));
   document.getElementById('cbcl-resultado-detalhe').innerHTML=itensAlterados.length===0?'':`
     <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:14px;">Itens Pontuados (1 ou 2)</h3>
     <div class="table-wrap"><table>
-      <thead><tr><th>Nº</th><th>Subescala</th><th>Item</th><th style="text-align:center">Pontuação</th></tr></thead>
+      <thead><tr><th>Nº</th><th>Síndrome</th><th>Item</th><th style="text-align:center">Pontuação</th></tr></thead>
       <tbody>${itensAlterados.map(item=>{
         const r=ap.respostas[item.n];
-        const sub=Object.entries(CBCL_SUBESCALAS).find(([,itens])=>itens.includes(item.n));
         return`<tr>
           <td>${item.n}</td>
-          <td style="font-size:.78rem;">${sub?sub[0]:'-'}</td>
-          <td style="font-size:.82rem;">${item.texto}</td>
+          <td style="font-size:.78rem;">${escH(sindromeDoItem(item.n))}</td>
+          <td style="font-size:.82rem;">${escH(item.texto)}</td>
           <td style="text-align:center;"><span class="badge ${r===2?'badge-clinico':'badge-limitrofe'}">${r===2?'2 — Frequente':'1 — Às vezes'}</span></td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>`;
-
-  window._cbclApAtual=ap;
   showPage('resultado');
 }
 
+function sindromeDoItem(n){
+  const s=CBCL_SINDROMES.find(s=>s.itens.map(String).includes(String(n)));
+  if(s) return s.nome;
+  return CBCL_OUTROS.map(String).includes(String(n))?'Outros Problemas':'-';
+}
+
+function renderPerfisTela(ap){
+  const el=document.getElementById('cbcl-perfis'); if(!el) return;
+  const temT=Object.values(ap.tscores||{}).some(v=>v!==''&&v!==null&&v!==undefined);
+  if(!temT){ el.innerHTML='<div style="color:var(--text3);font-size:.85rem;margin-bottom:10px;">O gráfico de perfil aparece quando os escores T forem digitados.</div>'; return; }
+  const sind=CBCL_SINDROMES.map(s=>[s.k,s.nome]);
+  el.innerHTML=`
+    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:10px;">📊 Perfil — Escalas de Síndromes</h3>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:14px;overflow-x:auto;">${perfilSvg(ap,sind,false,CBCL_COR_PDF)}</div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:10px;">📊 Internalização, Externalização e Total</h3>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:14px;overflow-x:auto;">${perfilSvg(ap,[['intern','Internalização'],['extern','Externalização'],['total','Total de Problemas']],true,CBCL_COR_PDF)}</div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:10px;">📊 Escalas Orientadas pelo DSM</h3>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:14px;overflow-x:auto;">${perfilSvg(ap,CBCL_DSM.map(s=>[s.k,s.nome]),false,CBCL_COR_PDF)}</div>`;
+}
+
+function atualizarFaixaT(inp,amplo){
+  const f=faixaT(inp.value===''?null:Number(inp.value),amplo);
+  const el=document.getElementById('faixa-'+inp.dataset.k);
+  if(el){el.textContent=f||'—';el.style.color=f?CBCL_COR[f]:'var(--text3)';}
+}
+
+function salvarTscores(){
+  const ap=window._cbclApAtual; if(!ap) return;
+  const novos={}; let invalido=false;
+  document.querySelectorAll('.cbcl-t-input').forEach(inp=>{
+    if(inp.value==='') return;
+    const v=Number(inp.value);
+    if(!Number.isFinite(v)||v<20||v>100){invalido=true;inp.style.borderColor='var(--danger)';return;}
+    inp.style.borderColor='';
+    novos[inp.dataset.k]=Math.round(v);
+  });
+  if(invalido){showToast('⚠️ Há escore T fora do intervalo (20–100).');return;}
+  ap.tscores=novos;
+  const salvo=cbclState.aplicacoes.find(a=>a.id===ap.id);
+  if(salvo){salvo.tscores=novos;salvo.bruto=ap.bruto;salvo.versaoCorrecao=2;}
+  salvarCbcl();
+  renderPerfisTela(ap);
+  document.getElementById('cbcl-sintese').innerHTML=gerarInterpretacao(ap);
+  showToast('✅ Escores T salvos');
+}
+
 function gerarInterpretacao(ap){
-  const corMap={normal:'var(--success)',limítrofe:'var(--accent3)',clínico:'var(--danger)'};
-  let texto='';
+  const t=ap.tscores||{};
+  const temT=Object.keys(t).length>0;
+  if(!temT) return 'Escores T ainda não informados — sem classificação. Os escores brutos não devem ser interpretados sem as normas (sexo e faixa etária).';
+  const nomeDe=k=>(escalasCbcl().find(e=>e[0]===k)||[])[1]||k;
+  const amploDe=k=>['intern','extern','total'].includes(k);
+  const por=f=>Object.keys(t).filter(k=>faixaT(t[k],amploDe(k))===f);
+  let txt='';
+  ['total','intern','extern'].forEach(k=>{
+    const f=faixaT(t[k],true);
+    if(f) txt+=`${nomeDe(k)}: T = ${t[k]}, faixa <strong>${f}</strong>. `;
+  });
+  const clin=por('clínico').filter(k=>!amploDe(k)), lim=por('limítrofe').filter(k=>!amploDe(k));
+  if(clin.length) txt+=`<br>Escalas na <strong>faixa clínica</strong>: ${clin.map(nomeDe).join(', ')}. `;
+  if(lim.length) txt+=`<br>Escalas na <strong>faixa limítrofe</strong>: ${lim.map(nomeDe).join(', ')}. `;
+  if(!clin.length&&!lim.length) txt+=`<br>Nenhuma das escalas com T informado ficou na faixa limítrofe ou clínica.`;
+  const faltamT=escalasCbcl().filter(e=>t[e[0]]===undefined).length;
+  if(faltamT) txt+=`<br><span style="color:var(--text3)">${faltamT} escala(s) ainda sem escore T.</span>`;
+  return txt;
+}
 
-  // Total
-  if(ap.total.classif==='normal'){
-    texto+=`O escore total está na <strong>faixa normal</strong>, indicando que o número e intensidade de problemas de comportamento relatados pelo informante está dentro do esperado para a faixa etária. `;
-  } else if(ap.total.classif==='limítrofe'){
-    texto+=`O escore total está na <strong>faixa limítrofe</strong>, sugerindo presença de problemas de comportamento em número ou intensidade levemente acima do esperado. Recomenda-se monitoramento e reavaliação. `;
-  } else {
-    texto+=`O escore total está na <strong>faixa clínica</strong>, indicando presença significativa de problemas de comportamento. Recomenda-se avaliação clínica mais aprofundada. `;
-  }
-
-  // Internalização
-  if(ap.internaliz.classif!=='normal'){
-    texto+=`A <strong>Internalização</strong> encontra-se na faixa ${ap.internaliz.classif}, com destaque para problemas emocionais como ansiedade, retraimento social e queixas somáticas. `;
-  }
-
-  // Externalização
-  if(ap.externaliz.classif!=='normal'){
-    texto+=`A <strong>Externalização</strong> encontra-se na faixa ${ap.externaliz.classif}, sugerindo presença de comportamentos direcionados ao ambiente externo como agressividade e transgressão de regras. `;
-  }
-
-  // Subescalas clínicas
-  const subClinicas=Object.entries(ap.escores).filter(([,e])=>e.classif==='clínico').map(([s])=>s);
-  const subLimitrofes=Object.entries(ap.escores).filter(([,e])=>e.classif==='limítrofe').map(([s])=>s);
-  if(subClinicas.length>0) texto+=`Subescalas na <strong>faixa clínica</strong>: ${subClinicas.join(', ')}. `;
-  if(subLimitrofes.length>0) texto+=`Subescalas na <strong>faixa limítrofe</strong>: ${subLimitrofes.join(', ')}. `;
-
-  if(subClinicas.length===0&&subLimitrofes.length===0&&ap.total.classif==='normal'){
-    texto+=`Nenhuma subescala apresentou pontuação na faixa limítrofe ou clínica.`;
-  }
-
-  return texto;
+function faixaResumo(a){
+  const f=faixaT(a.tscores?.total,true);
+  return f;
 }
 
 // HISTÓRICO
 function renderHistItem(a){
   const clMap={normal:'badge-normal',limítrofe:'badge-limitrofe',clínico:'badge-clinico'};
+  const f=faixaResumo(a);
+  const bruto=calcCbcl(a.respostas||{}).bruto.total;
   return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
     <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">CBCL</div></div>
-    <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${a.sexo==='M'?'M':'F'} · ${a.idade||'?'} anos · Informante: ${a.informante||'-'}</p></div>
+    <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${a.sexo==='M'?'M':'F'} · ${escH(a.idade||'?')} anos · Informante: ${escH(a.informante||'-')}</p></div>
     <div class="historico-data">
       <div class="data">${formatDate(a.data)}</div>
-      <span class="badge ${clMap[a.classificacaoTotal]||'badge-normal'}">${a.classificacaoTotal}</span>
-      <div style="font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--accent);">${a.total?.score||0}</div>
+      <span class="badge ${f?clMap[f]:''}" style="${f?'':'opacity:.7'}">${f?('Total: '+f):'T pendente'}</span>
+      <div style="font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--accent);">${bruto}</div>
     </div>
     <button class="btn btn-danger btn-sm" style="margin-left:8px;flex-shrink:0;" onclick="event.stopPropagation();deletarAp('${a.id}')">🗑</button>
   </div>`;
 }
 function renderHistorico(){
   const aps=[...cbclState.aplicacoes].sort((a,b)=>new Date(b.data)-new Date(a.data));
-  const clinico=aps.filter(a=>a.classificacaoTotal==='clínico').length;
-  const limitrofe=aps.filter(a=>a.classificacaoTotal==='limítrofe').length;
+  const clinico=aps.filter(a=>faixaResumo(a)==='clínico').length;
+  const pend=aps.filter(a=>!faixaResumo(a)).length;
   document.getElementById('hist-stats').innerHTML=`
     <div class="stat-card"><div class="label">Total</div><div class="value">${aps.length}</div></div>
-    <div class="stat-card"><div class="label">Faixa Clínica</div><div class="value" style="color:var(--danger)">${clinico}</div></div>
-    <div class="stat-card"><div class="label">Faixa Limítrofe</div><div class="value" style="color:var(--accent3)">${limitrofe}</div></div>`;
+    <div class="stat-card"><div class="label">Total de Problemas clínico</div><div class="value" style="color:var(--danger)">${clinico}</div></div>
+    <div class="stat-card"><div class="label">Sem escore T</div><div class="value" style="color:var(--accent3)">${pend}</div></div>`;
   document.getElementById('hist-lista').innerHTML=aps.length===0
     ?'<div class="empty-state"><div style="font-size:3rem;opacity:.4;margin-bottom:12px;">📋</div><p>Nenhuma aplicação do CBCL ainda</p></div>'
     :aps.map(a=>renderHistItem(a)).join('');
@@ -1055,80 +1138,60 @@ function deletarAp(id){
   salvarCbcl();renderHistorico();showToast('🗑 Removido');
 }
 
-// PDF
+// PDF (formato do perfil oficial: bruto, T e faixa por escala + gráficos)
 function gerarPdfCbcl(){
   const ap=window._cbclApAtual;if(!ap)return;
-  const corMap={normal:'#2F7A63',limítrofe:'#A9711A',clínico:'#c00'};
-  const bgMap={normal:'#F1F7F4',limítrofe:'#FAF5EA',clínico:'#FBF1F0'};
-  const bdMap={normal:'#BBD3C8',limítrofe:'#E8D3A8',clínico:'#E8C4C1'};
-
-  // SVG barras subescalas
-  const barW=300,barH=16,gap=30;
-  const svgH=Object.keys(ap.escores).length*(barH+gap)+20;
-  let svgBars='';
-  Object.entries(ap.escores).forEach(([sub,e],i)=>{
-    const y=i*(barH+gap)+10;
-    const w=Math.round(barW*e.pct/100);
-    const cor=e.classif==='clínico'?'#B3261E':e.classif==='limítrofe'?'#A9711A':'#2F7A63';
-    svgBars+=`<text x="0" y="${y+12}" font-size="10" font-family="Georgia" fill="#111">${sub}</text>
-    <rect x="0" y="${y+16}" width="${barW}" height="${barH}" rx="3" fill="#eee"/>
-    <rect x="0" y="${y+16}" width="${w}" height="${barH}" rx="3" fill="${cor}"/>
-    <text x="${barW+6}" y="${y+28}" font-size="9" font-family="Georgia" fill="${corMap[e.classif]||'#333'}" font-weight="bold">${e.score}/${e.max} — ${e.classif}</text>`;
-  });
-
-  // Itens pontuados
+  ap.bruto=calcCbcl(ap.respostas||{}).bruto;
+  const t=ap.tscores||{};
+  const grupos={};
+  escalasCbcl().forEach(e=>{(grupos[e[3]]=grupos[e[3]]||[]).push(e);});
+  const tabela=Object.entries(grupos).map(([g,lista])=>`
+    <tr><td colspan="4" style="background:#eef3f7;font-weight:bold;">${g}</td></tr>
+    ${lista.map(([k,nome,amplo])=>{const f=faixaT(t[k],amplo);return`<tr><td style="${amplo?'font-weight:bold':''}">${nome}</td><td style="text-align:center">${ap.bruto[k]}</td><td style="text-align:center">${t[k]??'—'}</td><td style="text-align:center;font-weight:bold;color:${f?CBCL_COR_PDF[f]:'#999'}">${f||'—'}</td></tr>`;}).join('')}`).join('');
+  const temT=Object.keys(t).length>0;
+  const criticos=CBCL_CRITICOS.map(n=>CBCL_ITENS.find(i=>String(i.n)===String(n))).filter(Boolean);
   const itensAlterados=CBCL_ITENS.filter(i=>(ap.respostas[i.n]||0)>0).sort((a,b)=>(ap.respostas[b.n]||0)-(ap.respostas[a.n]||0));
 
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CBCL — ${ap.pacienteNome}</title>
-  <style>body{font-family:Georgia,serif;margin:28px 32px;color:#111;font-size:11px;}h1{font-size:18px;text-align:center;}h2{font-size:13px;margin-top:16px;background:#f5f5f5;padding:6px 10px;border-left:4px solid #2E6E97;}table{width:100%;border-collapse:collapse;margin-top:6px;}th{background:#f0f0f0;padding:5px 7px;font-size:10px;text-align:left;border:1px solid #ddd;}td{padding:4px 7px;font-size:10px;border:1px solid #eee;}@media print{button{display:none!important;}@page{margin:12mm;}}</style></head>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CBCL — ${escH(ap.pacienteNome)}</title>
+  <style>body{font-family:Arial,sans-serif;margin:24px 30px;color:#111;font-size:11px;}h1{font-size:17px;text-align:center;margin-bottom:2px;}h2{font-size:12.5px;margin-top:16px;background:#f5f5f5;padding:6px 10px;border-left:4px solid #2E6E97;}table{width:100%;border-collapse:collapse;margin-top:6px;}th{background:#f0f0f0;padding:5px 7px;font-size:10px;text-align:left;border:1px solid #ddd;}td{padding:4px 7px;font-size:10px;border:1px solid #e5e5e5;}.svg{text-align:center;margin:6px 0 4px;}@media print{button{display:none!important;}@page{margin:12mm;}h2{break-after:avoid;}.svg{break-inside:avoid;}}</style></head>
   <body>
-  <h1>CBCL/6-18 — Child Behavior Checklist</h1>
+  <h1>CBCL/6-18 — Inventário de Comportamentos para Crianças e Adolescentes</h1>
   <p style="text-align:center;font-size:10px;color:#666;margin-bottom:12px;">Achenbach &amp; Rescorla (2001) · Versão brasileira: Bordin, Paula &amp; Duarte — UNIFESP/EPM</p>
-
-  <table style="margin-bottom:12px;border:1px solid #ddd;background:#fafafa;">
-    <tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td><td><b>Sexo:</b> ${ap.sexo==='M'?'Masculino':'Feminino'}</td><td><b>Idade:</b> ${ap.idade||'?'} anos</td></tr>
-    <tr><td><b>Série:</b> ${ap.parte1?.serie||'-'}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante||'-'}</td><td><b>Parentesco:</b> ${ap.informGrau||'-'}</td></tr>
+  <table style="margin-bottom:10px;background:#fafafa;">
+    <tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td><td><b>Sexo:</b> ${ap.sexo==='M'?'Masculino':'Feminino'}</td><td><b>Idade:</b> ${escH(ap.idade||'?')} anos</td></tr>
+    <tr><td><b>Série:</b> ${escH(ap.parte1?.serie||'-')}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante||'-')}</td><td><b>Parentesco:</b> ${escH(ap.informGrau||'-')}</td></tr>
     <tr><td colspan="4"><b>Profissional:</b> ${rodapeAssinatura()}</td></tr>
   </table>
 
-  <h2>1. Resultado Geral</h2>
-  <table>
-    <thead><tr><th>Escala</th><th style="text-align:center">Escore</th><th style="text-align:center">Máximo</th><th style="text-align:center">%</th><th style="text-align:center">Classificação</th></tr></thead>
-    <tbody>
-    <tr style="background:#f9f9f9;font-weight:bold;"><td>ESCORE TOTAL</td><td style="text-align:center">${ap.total.score}</td><td style="text-align:center">${ap.total.max}</td><td style="text-align:center">${Math.round(ap.total.score/ap.total.max*100)}%</td><td style="text-align:center;color:${corMap[ap.total.classif]};font-weight:bold;">${ap.total.classif.toUpperCase()}</td></tr>
-    <tr><td>Internalização</td><td style="text-align:center">${ap.internaliz.score}</td><td style="text-align:center">${ap.internaliz.max}</td><td style="text-align:center">${Math.round(ap.internaliz.score/ap.internaliz.max*100)}%</td><td style="text-align:center;color:${corMap[ap.internaliz.classif]}">${ap.internaliz.classif}</td></tr>
-    <tr><td>Externalização</td><td style="text-align:center">${ap.externaliz.score}</td><td style="text-align:center">${ap.externaliz.max}</td><td style="text-align:center">${Math.round(ap.externaliz.score/ap.externaliz.max*100)}%</td><td style="text-align:center;color:${corMap[ap.externaliz.classif]}">${ap.externaliz.classif}</td></tr>
-    ${Object.entries(ap.escores).map(([sub,e])=>`<tr><td style="padding-left:16px;">${sub}</td><td style="text-align:center">${e.score}</td><td style="text-align:center">${e.max}</td><td style="text-align:center">${e.pct}%</td><td style="text-align:center;color:${corMap[e.classif]}">${e.classif}</td></tr>`).join('')}
-    </tbody>
-  </table>
+  <h2>1. Escores por Escala</h2>
+  <table><thead><tr><th>Escala</th><th style="text-align:center">Escore bruto</th><th style="text-align:center">Escore T</th><th style="text-align:center">Faixa</th></tr></thead><tbody>${tabela}</tbody></table>
+  <p style="font-size:9px;color:#555;margin-top:4px;">Faixas: síndromes, DSM e 2007 — normal &lt; 65, limítrofe 65–69, clínico ≥ 70. Internalização, Externalização e Total — normal &lt; 60, limítrofe 60–63, clínico ≥ 64. Escores T conforme normas ASEBA por sexo e faixa etária${temT?'':' — <b>não informados</b>'}.</p>
 
-  <h2>2. Perfil Gráfico por Subescala</h2>
-  <svg width="550" height="${svgH}" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;">${svgBars}</svg>
-  <div style="display:flex;gap:16px;font-size:9px;margin-top:6px;justify-content:center;">
-    <span>■ <span style="color:#2F7A63">Normal</span></span>
-    <span>■ <span style="color:#A9711A">Limítrofe</span></span>
-    <span>■ <span style="color:#B3261E">Clínico</span></span>
-  </div>
+  ${temT?`<h2>2. Perfil — Escalas de Síndromes</h2><div class="svg">${perfilSvg(ap,CBCL_SINDROMES.map(s=>[s.k,s.nome]),false,CBCL_COR_PDF)}</div>
+  <h2>3. Perfil — Internalização, Externalização e Total</h2><div class="svg">${perfilSvg(ap,[['intern','Internalização'],['extern','Externalização'],['total','Total de Problemas']],true,CBCL_COR_PDF)}</div>
+  <h2>4. Perfil — Escalas Orientadas pelo DSM</h2><div class="svg">${perfilSvg(ap,CBCL_DSM.map(s=>[s.k,s.nome]),false,CBCL_COR_PDF)}</div>
+  <p style="font-size:9px;color:#555;">Linhas tracejadas = limites da faixa limítrofe.</p>`:''}
 
-  <h2>3. Interpretação Clínica</h2>
-  <div style="background:#f9f9f9;border:1px solid #ddd;border-radius:4px;padding:10px 12px;font-size:11px;line-height:1.7;">${gerarInterpretacao(ap).replace(/<strong>/g,'<b>').replace(/<\/strong>/g,'</b>')}</div>
+  <h2>Síntese</h2>
+  <div style="background:#f9f9f9;border:1px solid #ddd;padding:10px 12px;line-height:1.7;">${gerarInterpretacao(ap).replace(/var\(--text3\)/g,'#777')}</div>
 
-  ${itensAlterados.length>0?`<h2>4. Itens Pontuados</h2>
-  <table><thead><tr><th>Nº</th><th>Subescala</th><th>Item</th><th style="text-align:center">Pont.</th></tr></thead><tbody>
-  ${itensAlterados.map(item=>{
-    const r=ap.respostas[item.n];
-    const sub=Object.entries(CBCL_SUBESCALAS).find(([,itens])=>itens.includes(item.n));
-    return`<tr><td>${item.n}</td><td style="font-size:9px;">${sub?sub[0]:'-'}</td><td>${item.texto}${ap.descricoes[item.n]?` <i>(${ap.descricoes[item.n]})</i>`:''}</td><td style="text-align:center;font-weight:bold;color:${r===2?'#c00':'#A9711A'}">${r}</td></tr>`;
-  }).join('')}</tbody></table>`:''}
+  <h2>Itens Críticos</h2>
+  <table><thead><tr><th>Nº</th><th>Item</th><th style="text-align:center">Pont.</th></tr></thead><tbody>
+  ${criticos.map(i=>{const r=ap.respostas[i.n]||0;return`<tr><td>${i.n}</td><td>${escH(i.texto)}${ap.descricoes?.[i.n]?` <i>(${escH(ap.descricoes[i.n])})</i>`:''}</td><td style="text-align:center;font-weight:bold;color:${r>0?'#B3261E':'#333'}">${r}</td></tr>`;}).join('')}
+  </tbody></table>
 
-  <h2>5. Informações Complementares (Parte I)</h2>
+  ${itensAlterados.length>0?`<h2>Itens Pontuados (1 ou 2)</h2>
+  <table><thead><tr><th>Nº</th><th>Síndrome</th><th>Item</th><th style="text-align:center">Pont.</th></tr></thead><tbody>
+  ${itensAlterados.map(item=>{const r=ap.respostas[item.n];return`<tr><td>${item.n}</td><td style="font-size:9px;">${escH(sindromeDoItem(item.n))}</td><td>${escH(item.texto)}${ap.descricoes?.[item.n]?` <i>(${escH(ap.descricoes[item.n])})</i>`:''}</td><td style="text-align:center;font-weight:bold;color:${r===2?'#B3261E':'#A9711A'}">${r}</td></tr>`;}).join('')}</tbody></table>`:''}
+
+  <h2>Informações Complementares (Parte I)</h2>
   <table><tbody>
     <tr><td><b>Amigos íntimos:</b> ${['Nenhum','1','2 ou 3','4 ou mais'][ap.parte1?.amigos||0]}</td><td><b>Encontros semanais:</b> ${['< 1x','1-2x','3x ou mais'][ap.parte1?.encontros||0]}</td></tr>
-    <tr><td><b>Rel. com irmãos:</b> ${ap.parte1?.irmaos||'-'}</td><td><b>Rel. com crianças:</b> ${ap.parte1?.criancas||'-'}</td></tr>
-    <tr><td><b>Comportamento c/ pais:</b> ${ap.parte1?.pais||'-'}</td><td><b>Classe especial:</b> ${ap.parte1?.especial==='sim'?'Sim':'Não'}</td></tr>
-    ${ap.parte1?.preocupacoes?`<tr><td colspan="2"><b>Preocupações:</b> ${ap.parte1.preocupacoes}</td></tr>`:''}
-    ${ap.parte1?.qualidades?`<tr><td colspan="2"><b>Qualidades:</b> ${ap.parte1.qualidades}</td></tr>`:''}
+    <tr><td><b>Rel. com irmãos:</b> ${escH(ap.parte1?.irmaos||'-')}</td><td><b>Rel. com crianças:</b> ${escH(ap.parte1?.criancas||'-')}</td></tr>
+    <tr><td><b>Comportamento c/ pais:</b> ${escH(ap.parte1?.pais||'-')}</td><td><b>Classe especial:</b> ${ap.parte1?.especial==='sim'?'Sim':'Não'}</td></tr>
+    ${ap.parte1?.preocupacoes?`<tr><td colspan="2"><b>Preocupações:</b> ${escH(ap.parte1.preocupacoes)}</td></tr>`:''}
+    ${ap.parte1?.qualidades?`<tr><td colspan="2"><b>Qualidades:</b> ${escH(ap.parte1.qualidades)}</td></tr>`:''}
   </tbody></table>
 
   <p style="margin-top:18px;font-size:9px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:8px;">
