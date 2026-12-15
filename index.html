@@ -2474,6 +2474,7 @@ function deleteClinica(){
     :`Excluir a clínica "${c.nome}"? Esta ação não pode ser desfeita.`;
   if(!confirm(msg))return;
   const pacIds=pacs.map(p=>p.id);
+  pacIds.forEach(id=>pacientesExcluidos.add(id));
   state.pacientes=state.pacientes.filter(p=>p.clinicaId!==currentClinicaId);
   state.sessoes=state.sessoes.filter(s=>!pacIds.includes(s.pacienteId));
   state.relatorios=state.relatorios.filter(r=>!pacIds.includes(r.pacienteId)&&r.clinicaId!==currentClinicaId);
@@ -2520,6 +2521,7 @@ function salvarPaciente(){
 }
 function deletePaciente(id){
   if(!confirm('Remover este paciente e suas sessões?'))return;
+  pacientesExcluidos.add(id);
   state.pacientes=state.pacientes.filter(p=>p.id!==id);state.sessoes=state.sessoes.filter(s=>s.pacienteId!==id);
   renderPacientes();renderSidebarClinics();saveAll();showToast('🗑 Paciente removido');
 }
@@ -3821,6 +3823,7 @@ async function carregarDadosNuvem() {
 // 'escalas', gravado pelo modulo de escalas) e preservado como esta no
 // servidor, para que um salvamento daqui nao apague o trabalho feito la.
 const CHAVES_DO_INDEX = ['clinicas','pacientes','sessoes','financeiro','relatorios','testes','rendasFixas'];
+const pacientesExcluidos = new Set(); // ids excluídos neste painel (para o saveAll não trazer de volta)
 
 async function saveAll() {
   if (!usuarioLogado) return;
@@ -3832,6 +3835,15 @@ async function saveAll() {
     if (existing && existing.length > 0) {
       const remoto = (existing[0] && existing[0].dados) ? existing[0].dados : {};
       const dados = { ...remoto };
+      // Pacientes cadastrados por outros módulos (Escalas, CBCL) depois que o painel
+      // carregou não estão na memória daqui: traz eles em vez de apagar. Os que foram
+      // excluídos aqui nesta sessão não voltam.
+      if (Array.isArray(remoto.pacientes) && Array.isArray(state.pacientes)) {
+        const locais = new Set(state.pacientes.map(p => p.id));
+        remoto.pacientes.forEach(p => {
+          if (p && p.id && !locais.has(p.id) && !pacientesExcluidos.has(p.id)) state.pacientes.push(p);
+        });
+      }
       CHAVES_DO_INDEX.forEach(k => { if (state[k] !== undefined) dados[k] = state[k]; });
       // Traz de volta para a memoria o que outros modulos gravaram
       Object.keys(remoto).forEach(k => {

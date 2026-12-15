@@ -16,6 +16,10 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       }
+      // O cabecalho Origin pode ser forjado fora do navegador: exige tambem login
+      if (!(await sessaoDoPedido(request, env))) {
+        return jsonResp({ error: 'sessao expirada' }, 401);
+      }
 
       let body;
       try {

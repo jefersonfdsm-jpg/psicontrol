@@ -781,7 +781,7 @@ async function gerarSolicitacao(){
   const motivo=document.getElementById('sol-motivo').value.trim();
   const obs=document.getElementById('sol-obs').value.trim();
 
-  if(!pacNome){showToast('⚠️ Selecione o paciente.');return;}
+  if(!pacSel.value){showToast('⚠️ Selecione o paciente.');return;}
   if(!destNome){showToast('⚠️ Informe o destinatário.');return;}
 
   const perfil=perfilProfissional||{};
@@ -854,17 +854,12 @@ async function gerarSolicitacao(){
   const solDataEl=document.getElementById('sol-data');
   if(solDataEl&&!solDataEl.value) solDataEl.value=new Date().toISOString().slice(0,10);
 
-  // Abre PDF via iframe
-  const iframe=document.createElement('iframe');
-  iframe.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(()=>{iframe.contentWindow.focus();iframe.contentWindow.print();setTimeout(()=>iframe.remove(),2000);},400);
+  // Mostra na mesma janela dos outros documentos (com botão de imprimir; funciona no PWA)
+  document.getElementById('doc-modal-iframe').srcdoc=html;
+  document.getElementById('doc-modal').classList.add('open');
 
   // Salva no histórico
-  try{ await salvarDocumento('solicitacao',pacNome,html); }catch(e){}
+  try{ await salvarDocumento('solicitacao',pacNome,data||new Date().toISOString().slice(0,10),html); }catch(e){}
 }
 
 function gerarEncaminhamento() {
