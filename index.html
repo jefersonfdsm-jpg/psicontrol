@@ -3860,7 +3860,7 @@ async function salvarSenha() {
     const hashNova = await sha256(nova);
     await sbFetch(`usuarios?id=eq.${usuarioLogado.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ senha_hash: hashNova, senha: nova })
+      body: JSON.stringify({ senha_hash: hashNova })
     });
     closeModals();
     showToast('✅ Senha alterada!');
@@ -3919,7 +3919,6 @@ async function salvarEdicaoUsuario() {
     const dados = { nome };
     if (senha) {
       if (senha.length < 4) { showToast('⚠️ Senha mínimo 4 caracteres'); return; }
-      dados.senha = senha;
       dados.senha_hash = await sha256(senha);
     }
     await sbFetch(`usuarios?id=eq.${id}`, { method:'PATCH', body: JSON.stringify(dados) });
@@ -3949,7 +3948,7 @@ async function criarUsuario() {
     const hashSenha = await sha256(senha);
     await sbFetch('usuarios', {
       method:'POST',
-      body: JSON.stringify({ nome, email, senha, senha_hash: hashSenha, ativo: true })
+      body: JSON.stringify({ nome, email, senha_hash: hashSenha, ativo: true })
     });
     document.getElementById('novo-nome').value='';
     document.getElementById('novo-email').value='';
