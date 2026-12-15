@@ -1644,6 +1644,15 @@ let currentRelPasta=null, editingClinicaId=null, editingTesteId=null, editingSes
 // STORAGE
 // saveAll() fica mais abaixo (versao que grava na nuvem)
 
+// Valor bruto de uma sessão: o digitado na sessão tem prioridade; senão, o padrão do paciente para o tipo.
+function valorBrutoSessao(s){
+  const p=getPaciente(s.pacienteId); if(!p) return 0;
+  const num=v=>parseFloat(String(v||0).replace(',','.'))||0;
+  const vOver=num(s.valorSessao);
+  if(vOver) return vOver;
+  return s.tipo==='anamnese'?num(p.valorAnam):s.tipo==='avaliacao'?num(p.valorAval):s.tipo==='pacote'?num(p.valorPacote):num(p.valor);
+}
+
 function recalcularLancamentos(){
   if(!confirm('Isso vai recalcular todos os lançamentos automáticos de sessões com base nos valores e repasses atuais. Continuar?')) return;
   // Remove todos os lançamentos automáticos
@@ -3102,10 +3111,7 @@ function renderFinanceiro(){
 
   // Pendentes do mês selecionado
   const sessoesPendentes=state.sessoes.filter(s=>s.status==='realizada'&&s.cobr==='pendente'&&(s.data||'').startsWith(anoMesStr));
-  const totalPendente=sessoesPendentes.reduce((a,s)=>{
-    const pac=getPaciente(s.pacienteId);
-    return a+(parseFloat(String(pac?.valor||0).replace(',','.'))||0);
-  },0);
+  const totalPendente=sessoesPendentes.reduce((a,s)=>a+valorBrutoSessao(s),0);
 
   document.getElementById('fin-stats').innerHTML=`
     <div class="stat-card"><div class="label">Receitas</div><div class="value" style="color:var(--success);font-size:1.3rem">${formatMoney(tR)}</div><div class="sub">${rec.length} lançamento(s)</div><div class="corner-icon">📈</div></div>
@@ -3130,7 +3136,7 @@ function renderFinanceiro(){
         ${sessoesPendentes.map(s=>{
           const pac=getPaciente(s.pacienteId);
           const cli=pac?getClinica(pac.clinicaId):null;
-          const val=parseFloat(String(pac?.valor||0).replace(',','.'))||0;
+          const val=valorBrutoSessao(s);
           return`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(247,201,72,.1);">
             <input type="checkbox" class="pend-check" value="${s.id}" style="width:15px;height:15px;cursor:pointer;accent-color:var(--success);">
             <div style="flex:1;">
@@ -3182,13 +3188,18 @@ function marcarSelecionadosPagos(){
     s.cobr='pago';
     // Lança receita automática se tiver valor e não existir ainda
     const pac=getPaciente(s.pacienteId);
-    const val=parseFloat(String(pac?.valor||0).replace(',','.'))||0;
+    const cli=pac?getClinica(pac.clinicaId):null;
+    const val=valorBrutoSessao(s);
     if(val>0 && !state.financeiro.find(f=>f.sessaoId===sid&&f.auto)){
+      const repasse=parseFloat(cli?.repasse)||0;
+      const valorRepasse=repasse>0?parseFloat((val*repasse/100).toFixed(2)):0;
+      const labelTipo=s.tipo==='anamnese'?'Anamnese':s.tipo==='avaliacao'?'Avaliação Neuropsicológica':s.tipo==='pacote'?'Pacote 4 Sessões':'Sessão';
       state.financeiro.push({
         id:uid(), sessaoId:sid, tipo:'receita',
-        desc:`Sessão – ${pac?.nome||'Paciente'}`,
+        desc:`${labelTipo} – ${pac?.nome||'Paciente'}`,
         valor:val, data:s.data, cat:'Sessão', auto:true
       });
+      if(valorRepasse>0) state.financeiro.push({id:uid(),sessaoId:sid,tipo:'gasto',desc:`Repasse clínica (${repasse}%) – ${cli?.nome||''}`,valor:valorRepasse,data:s.data,cat:'Repasse Clínica',auto:true});
       lançados++;
     }
   });
@@ -3261,7 +3272,7 @@ function renderRelatorioMensal(){
       return true;
     });
   }
-  const totalPend=pendMes.reduce((a,s)=>{const pac=getPaciente(s.pacienteId);return a+(parseFloat(String(pac?.valor||0).replace(',','.'))||0);},0);
+  const totalPend=pendMes.reduce((a,s)=>a+valorBrutoSessao(s),0);
 
   document.getElementById('rel-mensal-stats').innerHTML=`
     <div class="stat-card"><div class="label">Receitas</div><div class="value" style="color:var(--success);font-size:1.3rem">${formatMoney(tR)}</div><div class="sub">${recMes.length} lançamento(s)</div><div class="corner-icon">📈</div></div>
@@ -3286,7 +3297,7 @@ function renderRelatorioMensal(){
       <table><thead><tr><th>Paciente</th><th>Clínica</th><th>Data</th><th>Valor</th></tr></thead>
       <tbody>${pendMes.sort((a,b)=>new Date(a.data)-new Date(b.data)).map(s=>{
         const pac=getPaciente(s.pacienteId);const cli=pac?getClinica(pac.clinicaId):null;
-        const val=parseFloat(String(pac?.valor||0).replace(',','.'))||0;
+        const val=valorBrutoSessao(s);
         return`<tr><td>${pac?pac.nome:'?'}</td><td>${cli?cli.nome:'-'}</td><td>${formatDate(s.data)}</td><td style="color:var(--accent3);font-family:'DM Serif Display',serif">${formatMoney(val)}</td></tr>`;
       }).join('')}</tbody></table>`;
   }
