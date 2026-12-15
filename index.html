@@ -3948,7 +3948,7 @@ async function criarUsuario() {
     const hashSenha = await sha256(senha);
     await sbFetch('usuarios', {
       method:'POST',
-      body: JSON.stringify({ nome, email, senha_hash: hashSenha, ativo: true })
+      body: JSON.stringify({ nome, email, senha: '', senha_hash: hashSenha, ativo: true }) // coluna senha e NOT NULL; fica vazia de proposito
     });
     document.getElementById('novo-nome').value='';
     document.getElementById('novo-email').value='';
