@@ -2250,9 +2250,13 @@ async function iniCalcularPendencias(){
     const desde = limite.toISOString().slice(0,10);
     const hoje = new Date().toISOString().slice(0,10);
 
-    const regs = await sbFetch(`prontuarios?usuario_id=eq.${usuarioLogado.id}&data=gte.${desde}&select=paciente_id,data`) || [];
+    // Sem o Prontuário liberado não há onde escrever evolução: não mostrar pendência
+    const acessos = await lerAcessosModulos();
+    const regs = acessos.acesso_prontuario
+      ? (await sbFetch(`prontuarios?usuario_id=eq.${usuarioLogado.id}&data=gte.${desde}&select=paciente_id,data`) || [])
+      : null;
 
-    const realizadas = state.sessoes.filter(x=>
+    const realizadas = !regs ? [] : state.sessoes.filter(x=>
       x.status==='realizada' && (x.data||'') >= desde && (x.data||'') <= hoje
     );
 
@@ -2265,7 +2269,9 @@ async function iniCalcularPendencias(){
         && String(r.data).slice(0,10) <= ate);
     }).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
 
-    const avs = await sbFetch(`diario_avaliacao?usuario_id=eq.${usuarioLogado.id}&status=eq.em_andamento&select=id`) || [];
+    const avs = acessos.acesso_laudos
+      ? (await sbFetch(`diario_avaliacao?usuario_id=eq.${usuarioLogado.id}&status=eq.em_andamento&select=id`) || [])
+      : [];
     iniPendencias.avaliacoes = avs.length;
   }catch(e){
     iniPendencias.semEvolucao = [];
@@ -3707,12 +3713,25 @@ async function aplicarAcessoLaudos() {
   const mostrar = (campo, v) => MODS[campo].map(id => document.getElementById(id)).filter(Boolean)
     .forEach(el => { el.style.display = v ? '' : 'none'; });
   if (usuarioLogado.isAdmin) { Object.keys(MODS).forEach(c => mostrar(c, true)); return; }
-  let dados = {};
-  try {
-    const rows = await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
-    dados = (rows && rows[0] && rows[0].dados) || {};
-  } catch (e) {}
+  const dados = await lerAcessosModulos();
   Object.keys(MODS).forEach(c => mostrar(c, !!dados[c]));
+}
+
+// Liberações de módulo do usuário logado (lidas uma vez por login)
+let acessosModulosPromise = null, acessosModulosDe = null;
+function lerAcessosModulos() {
+  if (!usuarioLogado) return Promise.resolve({});
+  if (usuarioLogado.isAdmin) return Promise.resolve({ acesso_laudos: true, acesso_docs: true, acesso_prontuario: true });
+  if (!acessosModulosPromise || acessosModulosDe !== usuarioLogado.id) {
+    acessosModulosDe = usuarioLogado.id;
+    acessosModulosPromise = sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`)
+      .then(rows => {
+        const d = (rows && rows[0] && rows[0].dados) || {};
+        return { acesso_laudos: !!d.acesso_laudos, acesso_docs: !!d.acesso_docs, acesso_prontuario: !!d.acesso_prontuario };
+      })
+      .catch(() => { acessosModulosPromise = null; return {}; });
+  }
+  return acessosModulosPromise;
 }
 
 async function irParaModulo(modulo) {

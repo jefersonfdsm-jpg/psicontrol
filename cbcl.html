@@ -478,26 +478,57 @@ function verificarSessao(){
 async function carregarDados(){
   if(!usuarioLogado)return;
   try{
-    const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    const r=await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=await r.json();
     if(rows&&rows.length>0&&rows[0].dados){
       const d=rows[0].dados;
       psiState.pacientes=d.pacientes||[];
       if(d.cbcl)cbclState=d.cbcl;
     }
-    const local=localStorage.getItem(`cbcl_${usuarioLogado.id}`);
-    if(local&&cbclState.aplicacoes.length===0)cbclState=JSON.parse(local);
-  }catch(e){console.error(e);}
+    if(!Array.isArray(cbclState.aplicacoes))cbclState.aplicacoes=[];
+    // Cópia local só existe quando a última gravação na nuvem falhou: junta o que faltou e regrava
+    const local=copiaLocalCbcl();
+    if(local&&local.pendente&&local.estado&&Array.isArray(local.estado.aplicacoes)){
+      const ids=new Set(cbclState.aplicacoes.map(a=>a.id));
+      const faltam=local.estado.aplicacoes.filter(a=>a&&!ids.has(a.id));
+      if(faltam.length)cbclState.aplicacoes=cbclState.aplicacoes.concat(faltam);
+      await salvarCbcl();
+    }else if(local&&!local.pendente){
+      // formato antigo (cópia de tudo, sempre): só serve se a nuvem estiver vazia
+      if(cbclState.aplicacoes.length===0&&local.aplicacoes&&local.aplicacoes.length){cbclState=local;await salvarCbcl();}
+      else localStorage.removeItem(`cbcl_${usuarioLogado.id}`);
+    }
+  }catch(e){
+    console.error(e);
+    // nuvem fora do ar: usa a cópia local, se houver
+    const local=copiaLocalCbcl();
+    if(local){cbclState=local.pendente?local.estado:local;showToast('⚠️ Sem conexão com a nuvem: mostrando a cópia deste aparelho');}
+  }
+}
+function copiaLocalCbcl(){
+  try{const t=localStorage.getItem(`cbcl_${usuarioLogado.id}`);return t?JSON.parse(t):null;}catch(e){return null;}
 }
 async function salvarCbcl(){
   if(!usuarioLogado)return;
-  localStorage.setItem(`cbcl_${usuarioLogado.id}`,JSON.stringify(cbclState));
+  const chave=`cbcl_${usuarioLogado.id}`;
+  // guarda uma cópia só até a nuvem confirmar; se a nuvem falhar, ela fica para a próxima vez
+  try{localStorage.setItem(chave,JSON.stringify({pendente:true,estado:cbclState}));}catch(e){}
   try{
-    const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    const r=await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=await r.json();
     let dados=(rows&&rows.length>0&&rows[0].dados)?rows[0].dados:{};
     dados.cbcl=cbclState;
-    if(rows&&rows.length>0)await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})});
-    else await sbFetch('dados_usuario',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({usuario_id:usuarioLogado.id,dados})});
-  }catch(e){console.error(e);}
+    const w=(rows&&rows.length>0)
+      ?await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})})
+      :await psiDb('dados_usuario',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({usuario_id:usuarioLogado.id,dados})});
+    if(!w.ok)throw new Error('HTTP '+w.status);
+    localStorage.removeItem(chave);
+  }catch(e){
+    console.error(e);
+    showToast('⚠️ Não foi possível salvar na nuvem. Ficou guardado neste aparelho e será enviado na próxima vez.');
+  }
 }
 
 // PERFIL

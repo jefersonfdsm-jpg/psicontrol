@@ -7,6 +7,14 @@
 
   function limparSessao() {
     try { SESSOES.concat([TOKEN]).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    // copias antigas de Escalas/CBCL (de quando tudo era copiado no aparelho); mantem so o que nao chegou na nuvem
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (!/^(escalas|cbcl)_/.test(k)) return;
+        var v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+        if (!v || !v.pendente) localStorage.removeItem(k);
+      });
+    } catch (e) {}
   }
 
   // sessoes antigas (de antes do fechamento do banco) nao tem token: pede login de novo
