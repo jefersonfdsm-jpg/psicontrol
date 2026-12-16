@@ -371,8 +371,8 @@ async function sha256Hex(t) {
 // Formato antigo: SHA-256 simples em hexadecimal. Continua aceito e, no login
 // certo, a senha e regravada no formato novo (troca gradual, ninguem precisa redefinir).
 const PBKDF2_ITER = 100000; // maximo aceito pelo Workers
-// enquanto a troca estiver em teste, so estes logins sao convertidos (vazio = todos)
-const CONVERTER_SO = ['teste-claude'];
+// lista vazia = todos os logins sao convertidos (testado so com a conta de teste em 15/12/2026)
+const CONVERTER_SO = [];
 
 async function pbkdf2(senha, sal, iter) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveBits']);
