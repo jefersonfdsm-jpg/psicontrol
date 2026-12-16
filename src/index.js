@@ -366,6 +366,39 @@ async function sha256Hex(t) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ===================== SENHAS =====================
+// Formato novo: pbkdf2$<iteracoes>$<sal>$<hash> (PBKDF2-SHA256, sal aleatorio por usuario).
+// Formato antigo: SHA-256 simples em hexadecimal. Continua aceito e, no login
+// certo, a senha e regravada no formato novo (troca gradual, ninguem precisa redefinir).
+const PBKDF2_ITER = 100000; // maximo aceito pelo Workers
+// enquanto a troca estiver em teste, so estes logins sao convertidos (vazio = todos)
+const CONVERTER_SO = ['teste-claude'];
+
+async function pbkdf2(senha, sal, iter) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iter }, k, 256));
+}
+async function gerarHashSenha(senha) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PBKDF2_ITER}$${b64url(sal)}$${b64url(await pbkdf2(senha, sal, PBKDF2_ITER))}`;
+}
+// devolve { ok, antigo } — antigo = true quando a senha ainda esta no formato SHA-256 simples
+async function conferirSenha(senha, guardado) {
+  guardado = String(guardado || '');
+  if (!senha || !guardado) return { ok: false, antigo: false };
+  if (guardado.startsWith('pbkdf2$')) {
+    const [, it, sal, h] = guardado.split('$');
+    const iter = Number(it);
+    if (!iter || !sal || !h || iter > PBKDF2_ITER) return { ok: false, antigo: false };
+    const calc = b64url(await pbkdf2(senha, deB64url(sal), iter));
+    return { ok: await mesmoTexto(calc, h), antigo: iter < PBKDF2_ITER };
+  }
+  return { ok: await mesmoTexto(await sha256Hex(senha), guardado), antigo: true };
+}
+function podeConverter(login) {
+  return !CONVERTER_SO.length || CONVERTER_SO.includes(String(login).toLowerCase());
+}
+
 function mesmaOrigem(request) {
   const o = request.headers.get('Origin');
   return !o || o === new URL(request.url).origin;
@@ -389,10 +422,16 @@ async function rotaLogin(request, env) {
   const r = await sb(env, `usuarios?email=eq.${encodeURIComponent(login)}&select=id,nome,email,senha_hash,ativo`);
   if (!r.ok) return jsonResp({ error: 'Erro no banco' }, 502);
   const [u] = await r.json();
-  const hash = await sha256Hex(senha);
-  if (!u || !u.ativo || !(await mesmoTexto(hash, u.senha_hash || ''))) {
+  const conf = u ? await conferirSenha(senha, u.senha_hash) : { ok: false };
+  if (!u || !u.ativo || !conf.ok) {
     await tentativas(env, login, true);
     return jsonResp({ error: u && !u.ativo ? 'Usuário bloqueado.' : 'Usuário ou senha incorretos.' }, 401);
+  }
+  // troca gradual: regrava a senha no formato novo (se falhar, o login segue normal)
+  if (conf.antigo && podeConverter(u.email)) {
+    try {
+      await sb(env, `usuarios?id=eq.${encodeURIComponent(u.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ senha_hash: await gerarHashSenha(senha) }) });
+    } catch (e) { console.log('conversao de senha falhou: ' + e); }
   }
   const usuario = { id: u.id, nome: u.nome, email: u.email, isAdmin: u.email === 'admin' };
   const token = await criarToken(env, { uid: u.id, adm: usuario.isAdmin });
@@ -410,10 +449,11 @@ async function rotaSenha(request, env) {
   let b; try { b = await request.json(); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
   const atual = String(b.atual || ''), nova = String(b.nova || '');
   if (nova.length < 6) return jsonResp({ error: 'A nova senha precisa ter pelo menos 6 caracteres.' }, 400);
-  const r = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}&select=senha_hash`);
+  const r = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}&select=email,senha_hash`);
   const [u] = r.ok ? await r.json() : [];
-  if (!u || !(await mesmoTexto(await sha256Hex(atual), u.senha_hash || ''))) return jsonResp({ error: 'Senha atual incorreta.' }, 403);
-  const w = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ senha_hash: await sha256Hex(nova), senha: '' }) });
+  if (!u || !(await conferirSenha(atual, u.senha_hash)).ok) return jsonResp({ error: 'Senha atual incorreta.' }, 403);
+  const novoHash = podeConverter(u.email) ? await gerarHashSenha(nova) : await sha256Hex(nova);
+  const w = await sb(env, `usuarios?id=eq.${encodeURIComponent(s.uid)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ senha_hash: novoHash, senha: '' }) });
   if (!w.ok) return jsonResp({ error: 'Erro ao gravar' }, 502);
   return jsonResp({ ok: true });
 }
@@ -488,6 +528,19 @@ async function rotaBanco(request, env, url) {
           corpo = JSON.stringify(Array.isArray(b) ? linhas : linhas[0]);
         }
       }
+    }
+  }
+
+  // admin criando ou editando usuario: a senha chega em "senha_nova" e o hash e feito aqui
+  if (s.adm && tabela === 'usuarios' && (metodo === 'POST' || metodo === 'PATCH') && corpo) {
+    let b; try { b = JSON.parse(corpo); } catch (e) { return jsonResp({ error: 'JSON invalido' }, 400); }
+    if (b && !Array.isArray(b) && typeof b.senha_nova === 'string') {
+      const nova = b.senha_nova; delete b.senha_nova;
+      if (nova.length < 4) return jsonResp({ error: 'senha curta' }, 400);
+      const login = b.email || ((await (await sb(env, `${query ? 'usuarios?' + query + '&' : 'usuarios?'}select=email`)).json())[0] || {}).email || '';
+      b.senha_hash = podeConverter(login) ? await gerarHashSenha(nova) : await sha256Hex(nova);
+      b.senha = '';
+      corpo = JSON.stringify(b);
     }
   }
 

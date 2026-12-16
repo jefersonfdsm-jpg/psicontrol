@@ -3952,7 +3952,7 @@ async function salvarEdicaoUsuario() {
     const dados = { nome };
     if (senha) {
       if (senha.length < 4) { showToast('⚠️ Senha mínimo 4 caracteres'); return; }
-      dados.senha_hash = await sha256(senha);
+      dados.senha_nova = senha; // o servidor gera o hash
     }
     await sbFetch(`usuarios?id=eq.${id}`, { method:'PATCH', body: JSON.stringify(dados) });
     const rows = await sbFetch(`dados_usuario?usuario_id=eq.${id}&select=dados`);
@@ -3978,10 +3978,9 @@ async function criarUsuario() {
   if (!nome||!email||!senha) { showToast('⚠️ Preencha todos os campos'); return; }
   if (senha.length < 4) { showToast('⚠️ Senha mínimo 4 caracteres'); return; }
   try {
-    const hashSenha = await sha256(senha);
     await sbFetch('usuarios', {
       method:'POST',
-      body: JSON.stringify({ nome, email, senha: '', senha_hash: hashSenha, ativo: true }) // coluna senha e NOT NULL; fica vazia de proposito
+      body: JSON.stringify({ nome, email, senha_nova: senha, ativo: true }) // o servidor gera o hash e deixa a coluna senha vazia
     });
     document.getElementById('novo-nome').value='';
     document.getElementById('novo-email').value='';
