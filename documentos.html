@@ -553,6 +553,8 @@ function carregarPerfil(){
     if(n&&perfilProfissional.nome)n.value=perfilProfissional.nome;
     if(c&&perfilProfissional.registro)c.value=perfilProfissional.registro;
   });
+  const cid=cidadeLembrada();
+  if(cid)['dec-cidade','enc-cidade','sol-cidade'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=cid;});
 }
 
 
@@ -649,7 +651,7 @@ function cabecalhoHTML(clinicaInfo,profNome,profCrp,profissao){
     <div style="min-width:120px;">${logoHtml}</div>
     <div style="text-align:center;flex:1;padding:0 20px;">
       <div style="font-size:15px;font-weight:bold;color:${cor};letter-spacing:.5px;font-family:'Georgia',serif;">${escH(profNome)}</div>
-      <div style="font-size:10px;color:#666;margin-top:3px;">${escH(profCrp)}${profissao?' · '+escH(profissao):''}</div>
+      <div style="font-size:10px;color:#666;margin-top:3px;">${escH(crpFmt(profCrp))}${profissao?' · '+escH(profissao):''}</div>
       ${clinicaInfo?`<div style="font-size:11px;color:${cor};font-weight:600;margin-top:5px;">${escH(clinicaInfo.nome)}</div>
       ${clinicaInfo.endereco?`<div style="font-size:9px;color:#777;margin-top:2px;">📍 ${escH(clinicaInfo.endereco)}</div>`:''}
       ${clinicaInfo.telefone?`<div style="font-size:9px;color:#777;">📞 ${escH(clinicaInfo.telefone)}${clinicaInfo.instagram?' · 📷 '+escH(clinicaInfo.instagram):''}</div>`:''}
@@ -693,6 +695,13 @@ function toggleSidebar(){document.getElementById('sidebar').classList.toggle('op
 function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebar-overlay').classList.remove('open');}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function escH(t){return String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// registro profissional: aceita "CRP 19/12345", "crp: 19/12345" ou só "19/12345"
+function crpNumero(r){return String(r||'').trim().replace(/^crp\s*[:nº°.\-]*\s*/i,'');}
+function crpFmt(r){const n=crpNumero(r);return n?'CRP '+n:'';}
+function profissaoPerfil(){return (perfilProfissional&&perfilProfissional.profissao)||'Psicólogo(a)';}
+// cidade: lembra a última digitada (por usuário, neste navegador); vazia = documento sai só com a data
+function lembrarCidade(c){try{if(c&&usuarioLogado)localStorage.setItem('doc_cidade_'+usuarioLogado.id,c);}catch(e){}}
+function cidadeLembrada(){try{return usuarioLogado?(localStorage.getItem('doc_cidade_'+usuarioLogado.id)||''):'';}catch(e){return '';}}
 function formatDate(d){if(!d)return'';const[y,m,dia]=d.split('-');return`${dia}/${m}/${y}`;}
 function getMes(d){const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];const dt=new Date(d+'T12:00:00');return`${dt.getDate()} de ${meses[dt.getMonth()]} de ${dt.getFullYear()}`;}
 function calcIdade(nasc){if(!nasc)return'';const n=new Date(nasc+'T12:00:00');const hoje=new Date();let idade=hoje.getFullYear()-n.getFullYear();const m=hoje.getMonth()-n.getMonth();if(m<0||(m===0&&hoje.getDate()<n.getDate()))idade--;return idade;}
@@ -742,7 +751,7 @@ function gerarDeclaracao() {
   const cab = cabecalhoHTML(clinicaInfo, profNome, profCrp, perfilProfissional.profissao || '');
   const dataFmt = getMes(data);
   const horFmt = horario ? ` às ${horario}h` : '';
-  const cidadeFmt = cidade || 'Maceió';
+  const cidadeFmt = cidade; lembrarCidade(cidade);
 
   let corpo = `
     <h2 style="text-align:center;font-size:15px;font-weight:bold;letter-spacing:1px;margin:28px 0 18px;text-transform:uppercase;">DECLARAÇÃO DE COMPARECIMENTO</h2>
@@ -753,11 +762,11 @@ function gerarDeclaracao() {
       com duração de <strong>${escH(duracao)}</strong>.
     </p>
     ${obs ? `<p style="font-size:12px;line-height:1.9;text-align:justify;margin-top:10px;"><strong>Obs:</strong> ${escH(obs)}</p>` : ''}
-    <p style="font-size:12px;line-height:1.9;margin-top:28px;">${escH(cidadeFmt)}, ${dataFmt}.</p>
+    <p style="font-size:12px;line-height:1.9;margin-top:28px;">${cidadeFmt ? escH(cidadeFmt) + ', ' : ''}${dataFmt}.</p>
     <div style="margin-top:60px;text-align:center;">
       <div style="width:260px;border-top:1.5px solid #333;margin:0 auto;padding-top:8px;">
         <div style="font-size:12px;font-weight:bold;">${escH(profNome)}</div>
-        ${profCrp ? `<div style="font-size:11px;color:#555;">${escH(profCrp)}${perfilProfissional.profissao ? ' · ' + escH(perfilProfissional.profissao) : ''}</div>` : ''}
+        ${profCrp ? `<div style="font-size:11px;color:#555;">${escH(crpFmt(profCrp))}${perfilProfissional.profissao ? ' · ' + escH(perfilProfissional.profissao) : ''}</div>` : ''}
       </div>
     </div>
   `;
@@ -808,7 +817,7 @@ async function gerarSolicitacao(){
   const nascFormatada=pacNasc?new Date(pacNasc+'T12:00:00').toLocaleDateString('pt-BR'):'';
   const tipoLabel={escolar:'Relatório Escolar',profissional:'Relatório de Profissional de Saúde',outro:'Relatório'}[tipo]||'Relatório';
 
-  const cidadeData=cidade||perfil.cidade||'';
+  const cidadeData=cidade||perfil.cidade||''; lembrarCidade(cidade);
 
   const logoClinica=perfil.logoClinica||'';
   const logoProf=perfil.logoProf||'';
@@ -835,7 +844,7 @@ async function gerarSolicitacao(){
     ${logoClinica?`<img src="${logoClinica}" class="logo-img">`:'<div style="width:90px"></div>'}
     <div class="header-info">
       <div class="nome">${escH(perfil.nome||'')}</div>
-      <div class="sub">${perfil.registro?'CRP '+escH(perfil.registro)+' · ':''} Psicólogo Clínico</div>
+      <div class="sub">${perfil.registro?escH(crpFmt(perfil.registro))+' · ':''}${escH(profissaoPerfil())}</div>
       ${perfil.clinica?`<div class="sub">${escH(perfil.clinica)}</div>`:''}
       ${perfil.endereco?`<div class="sub">${escH(perfil.endereco)}</div>`:''}
     </div>
@@ -850,7 +859,7 @@ async function gerarSolicitacao(){
   </div>
 
   <div class="corpo">
-    <p>Eu, <strong>${escH(perfil.nome||'_____________')}</strong>${perfil.registro?', inscrito(a) no CRP sob o nº <strong>'+escH(perfil.registro)+'</strong>':''}, Psicólogo(a) Clínico(a), venho por meio deste solicitar ${tipoLabel.toLowerCase()} referente ao(à) paciente:</p>
+    <p>Eu, <strong>${escH(perfil.nome||'_____________')}</strong>${perfil.registro?', inscrito(a) no CRP sob o nº <strong>'+escH(crpNumero(perfil.registro))+'</strong>':''}, ${escH(profissaoPerfil())}, venho por meio deste solicitar ${tipoLabel.toLowerCase()} referente ao(à) paciente:</p>
     <br>
     <p><strong>Paciente:</strong> ${escH(pacNome)}</p>
     ${nascFormatada?`<p><strong>Data de Nascimento:</strong> ${nascFormatada}</p>`:''}
@@ -864,7 +873,7 @@ async function gerarSolicitacao(){
   <div class="assinatura">
     <div class="linha"></div>
     <p><strong>${escH(perfil.nome||'_____________')}</strong></p>
-    <p>${perfil.registro?'CRP '+escH(perfil.registro)+' · ':''} Psicólogo Clínico</p>
+    <p>${perfil.registro?escH(crpFmt(perfil.registro))+' · ':''}${escH(profissaoPerfil())}</p>
   </div>
   </body></html>`;
 
@@ -907,7 +916,7 @@ function gerarEncaminhamento() {
   const profissaoFinal = profProfissao || perfilProfissional.profissao || '';
   const cab = cabecalhoHTML(clinicaInfo, profNome, profCrp, profissaoFinal);
   const dataFmt = data ? getMes(data) : getMes(new Date().toISOString().slice(0,10));
-  const cidadeFmt = cidade || 'Maceió';
+  const cidadeFmt = cidade; lembrarCidade(cidade);
   const idadeTxt = nascimento ? `, ${calcIdade(nascimento)} anos` : '';
 
   let corpo = `
@@ -918,11 +927,11 @@ function gerarEncaminhamento() {
     </p>
     <p style="font-size:12px;line-height:1.9;text-align:justify;margin-top:14px;"><strong>Justificativa Clínica:</strong></p>
     <p style="font-size:12px;line-height:1.9;text-align:justify;white-space:pre-wrap;">${escH(justificativa)}</p>
-    <p style="font-size:12px;line-height:1.9;margin-top:28px;">${escH(cidadeFmt)}, ${dataFmt}.</p>
+    <p style="font-size:12px;line-height:1.9;margin-top:28px;">${cidadeFmt ? escH(cidadeFmt) + ', ' : ''}${dataFmt}.</p>
     <div style="margin-top:60px;text-align:center;">
       <div style="width:260px;border-top:1.5px solid #333;margin:0 auto;padding-top:8px;">
         <div style="font-size:12px;font-weight:bold;">${escH(profNome)}</div>
-        ${profCrp ? `<div style="font-size:11px;color:#555;">${escH(profCrp)}${profissaoFinal ? ' · ' + escH(profissaoFinal) : ''}</div>` : ''}
+        ${profCrp ? `<div style="font-size:11px;color:#555;">${escH(crpFmt(profCrp))}${profissaoFinal ? ' · ' + escH(profissaoFinal) : ''}</div>` : ''}
       </div>
     </div>
   `;
