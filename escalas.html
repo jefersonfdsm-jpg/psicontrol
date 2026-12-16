@@ -1048,9 +1048,7 @@ function verificarSessao(){
   // aproveita a sessao do PsiControl quando o modulo ainda nao tem a sua
   const s=localStorage.getItem('psi_sessao_escalas')||localStorage.getItem('psi_sessao');
   if(s){try{usuarioLogado=JSON.parse(s);document.getElementById('login-screen').classList.add('hidden');document.getElementById('sidebar-username').textContent=usuarioLogado.nome;
-    carregarDados().then(()=>renderHome());
-    carregarPerfil();
-    verificarPerfil();
+    carregarDados().then(()=>{renderHome();carregarPerfil();verificarPerfil();});
     return;}catch(e){}}
   setTimeout(()=>document.getElementById('login-email').focus(),300);
 }
@@ -1066,6 +1064,7 @@ async function carregarDados(){
       const d=rows[0].dados;
       psiState.pacientes=d.pacientes||[];
       psiState.clinicas=d.clinicas||[];
+      perfilNuvem=d.perfil_profissional||null;
       if(d.escalas)escalasState=d.escalas;
     }
     if(!Array.isArray(escalasState.aplicacoes))escalasState.aplicacoes=[];
@@ -3099,11 +3098,36 @@ function gerarPdfPortage(){
 // ===== PERFIL PROFISSIONAL =====
 let perfilProfissional = { nome:'', registro:'', profissao:'' };
 
+// Perfil profissional também na nuvem (dados_usuario.dados.perfil_profissional), para valer em qualquer aparelho
+let perfilNuvem=null;
+async function gravarPerfilNuvem(p){
+  try{
+    const r=await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    if(!r.ok)return;
+    const rows=await r.json();
+    if(!rows||!rows.length)return;
+    const dados=rows[0].dados||{};
+    dados.perfil_profissional={nome:p.nome||'',registro:p.registro||'',profissao:p.profissao||''};
+    await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})});
+    perfilNuvem=dados.perfil_profissional;
+  }catch(e){console.error(e);}
+}
+function aplicarPerfilNuvem(){
+  const key=`perfil_prof_${usuarioLogado.id}`;
+  if(perfilNuvem&&perfilNuvem.nome){
+    perfilProfissional={nome:perfilNuvem.nome||'',registro:perfilNuvem.registro||'',profissao:perfilNuvem.profissao||''};
+    try{localStorage.setItem(key,JSON.stringify(perfilProfissional));}catch(e){}
+  }else if(perfilProfissional&&perfilProfissional.nome){
+    gravarPerfilNuvem(perfilProfissional); // perfil antigo só deste aparelho: sobe para a nuvem
+  }
+}
+
 function carregarPerfil(){
   if(!usuarioLogado) return;
   const key=`perfil_prof_${usuarioLogado.id}`;
   const raw=localStorage.getItem(key);
   if(raw){ try{ perfilProfissional=JSON.parse(raw); }catch(e){} }
+  aplicarPerfilNuvem();
   // Atualiza sidebar com nome do profissional
   const el=document.getElementById('sidebar-username');
   if(el) el.textContent=perfilProfissional.nome||usuarioLogado.nome;
@@ -3125,6 +3149,7 @@ function salvarPerfil(){
   if(!registro){ document.getElementById('perfil-erro').textContent='Informe seu registro de classe.'; return; }
   perfilProfissional={nome, registro, profissao};
   localStorage.setItem(`perfil_prof_${usuarioLogado.id}`, JSON.stringify(perfilProfissional));
+  gravarPerfilNuvem(perfilProfissional);
   document.getElementById('perfil-screen').classList.remove('open');
   document.getElementById('sidebar-username').textContent=nome;
   showToast('✅ Perfil salvo!');

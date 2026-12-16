@@ -538,14 +538,40 @@ async function carregarDados(){
     if(rows&&rows.length>0&&rows[0].dados){
       psiState.pacientes=rows[0].dados.pacientes||[];
       psiState.clinicas=rows[0].dados.clinicas||[];
+      perfilNuvem=rows[0].dados.perfil_profissional||null;
     }
   }catch(e){console.error(e);}
+}
+
+// Perfil profissional também na nuvem (dados_usuario.dados.perfil_profissional), para valer em qualquer aparelho
+let perfilNuvem=null;
+async function gravarPerfilNuvem(p){
+  try{
+    const r=await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    if(!r.ok)return;
+    const rows=await r.json();
+    if(!rows||!rows.length)return;
+    const dados=rows[0].dados||{};
+    dados.perfil_profissional={nome:p.nome||'',registro:p.registro||'',profissao:p.profissao||''};
+    await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})});
+    perfilNuvem=dados.perfil_profissional;
+  }catch(e){console.error(e);}
+}
+function aplicarPerfilNuvem(){
+  const key=`perfil_prof_${usuarioLogado.id}`;
+  if(perfilNuvem&&perfilNuvem.nome){
+    perfilProfissional={nome:perfilNuvem.nome||'',registro:perfilNuvem.registro||'',profissao:perfilNuvem.profissao||''};
+    try{localStorage.setItem(key,JSON.stringify(perfilProfissional));}catch(e){}
+  }else if(perfilProfissional&&perfilProfissional.nome){
+    gravarPerfilNuvem(perfilProfissional); // perfil antigo só deste aparelho: sobe para a nuvem
+  }
 }
 
 function carregarPerfil(){
   if(!usuarioLogado)return;
   const raw=localStorage.getItem(`perfil_prof_${usuarioLogado.id}`);
   if(raw)try{perfilProfissional=JSON.parse(raw);}catch(e){}
+  aplicarPerfilNuvem();
   // Preenche campos do profissional automaticamente
   ['dec','enc'].forEach(p=>{
     const n=document.getElementById(`${p}-prof-nome`);
