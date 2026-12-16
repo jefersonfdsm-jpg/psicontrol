@@ -438,7 +438,7 @@ function renderListaPacientes(filtro=''){
       <div class="clinica-folder-header" onclick="toggleFolder('${folderId}')">
         <div class="clinica-folder-title">
           <div class="clinica-folder-dot" style="background:${cor}"></div>
-          📁 ${nome}
+          📁 ${escapeHtml(nome)}
           <span class="clinica-folder-meta">${pacs.length} paciente${pacs.length!==1?'s':''} · ${totalRegs} registro${totalRegs!==1?'s':''}</span>
         </div>
         <span class="clinica-folder-chevron">▶</span>
@@ -447,7 +447,7 @@ function renderListaPacientes(filtro=''){
         ${pacs.map(p=>{
           const regs=getRegistrosPac(p.id);
           return`<div class="pac-card" onclick="abrirPaciente('${p.id}')">
-            <div class="pac-nome">${p.nome}</div>
+            <div class="pac-nome">${escapeHtml(p.nome)}</div>
             <div class="pac-count">${regs.length>0?regs.length+' registro'+(regs.length!==1?'s':''):'Sem registros'}</div>
           </div>`;
         }).join('')}
@@ -645,7 +645,7 @@ function exportarPDF(){
     @media print{body{margin:0;padding:20px;}}
   </style></head><body>
   <h1>Prontuário Eletrônico</h1>
-  <div class="sub">Paciente: <strong>${pacienteAtual.nome}</strong> | Clínica: ${clinNome} | Emitido em: ${formatData(hoje())}</div>
+  <div class="sub">Paciente: <strong>${escapeHtml(pacienteAtual.nome)}</strong> | Clínica: ${escapeHtml(clinNome)} | Emitido em: ${formatData(hoje())}</div>
   ${regs.map(r=>`<div class="registro"><div class="reg-data">📅 ${formatData(r.data)}</div><div class="reg-texto">${escapeHtml(r.texto)}</div></div>`).join('')}
   <div class="rodape">${profNome}${profCRP?' — CRP '+profCRP:''}</div>
   </body></html>`;

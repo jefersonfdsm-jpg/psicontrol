@@ -1188,7 +1188,7 @@ function iniciarAplicacao(tipo){
   document.getElementById('modal-apl-titulo').textContent=`Nova Aplicação — ${labels[tipo]||tipo}`;
   const sel=document.getElementById('apl-paciente');
   sel.innerHTML='<option value="">Selecione o paciente</option>'+
-    psiState.pacientes.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('')+
+    psiState.pacientes.map(p=>`<option value="${p.id}">${escH(p.nome)}</option>`).join('')+
     '<option value="__novo__">➕ Cadastrar novo paciente</option>';
   // Reset campos
   document.getElementById('apl-nasc').value='';
@@ -1353,7 +1353,7 @@ function mostrarResultadoMchat(ap){
       <div style="font-size:2.5rem;margin-bottom:8px;">${ic[ap.cor]}</div>
       <div class="resultado-titulo">${ap.nivel}</div>
       <div class="resultado-pontuacao">${ap.pontos}<span style="font-size:1.5rem;opacity:.5">/20</span></div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:.9rem;line-height:1.6;color:var(--text2);">${ap.rec}</div>
       ${ap.cor==='medio'?`<div style="margin-top:14px;padding:12px 16px;background:rgba(240,180,41,.1);border:1px solid rgba(240,180,41,.3);border-radius:8px;font-size:.87rem;color:var(--accent3);">
         ⚠️ Pontuação indica <strong>Risco Médio</strong>. É recomendada a Consulta de Seguimento (M-CHAT-R/F) para os <strong>${itensFalharam.length} itens</strong> que falharam (${itensFalharam.join(', ')}).
@@ -2007,7 +2007,7 @@ function verResultadoSeguimento(apId){
       <div class="resultado-titulo">M-CHAT-R/F — ${seg.resultado}</div>
       <div class="resultado-pontuacao">${seg.nFalhas}<span style="font-size:1.5rem;opacity:.5"> falhas</span></div>
       <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">
-        Paciente: <strong>${ap.pacienteNome}</strong> · Seguimento em: ${formatDate(seg.data)}
+        Paciente: <strong>${escH(ap.pacienteNome)}</strong> · Seguimento em: ${formatDate(seg.data)}
       </div>
       <div style="font-size:.9rem;line-height:1.6;color:var(--text2);">${seg.rec}</div>
     </div>
@@ -2034,12 +2034,12 @@ function gerarPdfSeguimento(){
   if(!ap||!ap.seguimento)return;
   const seg=ap.seguimento;
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>M-CHAT-R/F — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>M-CHAT-R/F — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1,h2{font-size:17px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body>
   <h1>M-CHAT-R/F — Resultado Completo</h1>
   <p style="text-align:center;color:#666;font-size:11px;">© 2009 Robins, Fein & Barton · Tradução: Losapio, Siquara, Lampreia, Lázaro & Pondé</p>
-  <table style="margin:14px 0;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td><td><b>Informante:</b> ${ap.informante}</td></tr></table>
+  <table style="margin:14px 0;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td><td><b>Informante:</b> ${escH(ap.informante)}</td></tr></table>
 
   <h2 style="background:#f5f5f5;padding:8px;margin-top:16px;">PARTE 1 — M-CHAT-R (Triagem)</h2>
   <div style="text-align:center;padding:12px;border:2px solid ${ap.cor==='baixo'?'#4A8FB8':ap.cor==='medio'?'#f0b429':'#ef4444'};border-radius:6px;margin:10px 0;">
@@ -2164,7 +2164,7 @@ function mostrarResultadoSnap(ap){
   document.getElementById('snap-resultado-box').innerHTML=`
     <div class="resultado-box ${dA||hA||tA?'alto':'baixo'}">
       <div class="resultado-titulo">Resultado SNAP-IV</div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:1rem;margin-bottom:8px;font-weight:600;">${diag}</div>
       ${tA?'<div style="font-size:.9rem;color:var(--accent3);margin-top:6px;">⚠️ Sugestivo de Transtorno de Oposição Desafiante (TOD)</div>':''}
     </div>
@@ -2223,7 +2223,7 @@ function renderHistoricoItem(a){
     const cm={baixo:'badge-baixo',medio:'badge-medio',alto:'badge-alto'};
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent2);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">M-CHAT-R</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>Informante: ${a.informante}${a.responsavel?' · Resp: '+a.responsavel:''}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>Informante: ${escH(a.informante)}${a.responsavel?' · Resp: '+escH(a.responsavel):''}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[a.cor]}">${a.nivel}</span><div class="pontos">${a.pontos}/20</div></div>
       ${btnDel}
     </div>`;
@@ -2232,7 +2232,7 @@ function renderHistoricoItem(a){
     const risco=d>=6||h>=6||t>=4;
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent2);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">SNAP-IV</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>D:${d}/9 · H:${h}/9 · TOD:${t}/8 · Informante: ${a.informante}${a.responsavel?' · Resp: '+a.responsavel:''}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>D:${d}/9 · H:${h}/9 · TOD:${t}/8 · Informante: ${escH(a.informante)}${a.responsavel?' · Resp: '+escH(a.responsavel):''}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${risco?'badge-alto':'badge-baixo'}">${risco?'⚠️ Atenção':'✓ Normal'}</span></div>
       ${btnDel}
     </div>`;
@@ -2241,7 +2241,7 @@ function renderHistoricoItem(a){
     const cm={baixo:'badge-baixo',medio:'badge-medio',alto:'badge-alto'};
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">GAD-7</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${f.nivel} · Informante: ${a.informante}${a.dificuldade?' · '+a.dificuldade:''}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${f.nivel} · Informante: ${escH(a.informante)}${a.dificuldade?' · '+escH(a.dificuldade):''}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[f.cor]}">${a.pontos>=10?'⚠️ Rastreio +':'✓ Abaixo do corte'}</span><div class="pontos">${a.pontos}/21</div></div>
       ${btnDel}
     </div>`;
@@ -2251,7 +2251,7 @@ function renderHistoricoItem(a){
     const pior=['d','a','e'].map(k=>faixaDass(k,s[k])).reduce((x,y)=>(ORDEM_DASS[y.nivel]>ORDEM_DASS[x.nivel]?y:x));
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--success);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">DASS-21</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>D:${s.d} · A:${s.a} · E:${s.e} · Informante: ${a.informante}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>D:${s.d} · A:${s.a} · E:${s.e} · Informante: ${escH(a.informante)}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[pior.cor]}">${pior.nivel}</span></div>
       ${btnDel}
     </div>`;
@@ -2260,7 +2260,7 @@ function renderHistoricoItem(a){
     const cm={baixo:'badge-baixo',medio:'badge-medio',alto:'badge-alto'};
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--success);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">KATZ</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>Independente em ${6-(a.pontos||0)} de 6 funções · Informante: ${a.informante}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>Independente em ${6-(a.pontos||0)} de 6 funções · Informante: ${escH(a.informante)}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[f.cor]}">${f.nivel}</span><div class="pontos">${a.pontos}/6</div></div>
       ${btnDel}
     </div>`;
@@ -2269,7 +2269,7 @@ function renderHistoricoItem(a){
     const cm={baixo:'badge-baixo',medio:'badge-medio',alto:'badge-alto'};
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:#6D5BA8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">CDR</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>Soma das caixas: ${numCdr(a.soma)} · Informante: ${a.informante}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>Soma das caixas: ${numCdr(a.soma)} · Informante: ${escH(a.informante)}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[f.cor]}">${f.nivel}</span><div class="pontos">CDR ${numCdr(a.global)}</div></div>
       ${btnDel}
     </div>`;
@@ -2278,7 +2278,7 @@ function renderHistoricoItem(a){
     const cm={baixo:'badge-baixo',medio:'badge-medio',alto:'badge-alto'};
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">LAWTON</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${a.dependentes} atividade(s) com dependência · Informante: ${a.informante}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${a.dependentes} atividade(s) com dependência · Informante: ${escH(a.informante)}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cm[f.cor]}">${f.nivel}</span><div class="pontos">${a.pontos}/27</div></div>
       ${btnDel}
     </div>`;
@@ -2287,7 +2287,7 @@ function renderHistoricoItem(a){
     const sim=Object.values(a.respostas||{}).filter(r=>r==='S').length;
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">PORTAGE</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${totalR} itens · S:${sim} · Informante: ${a.informante}${a.responsavel?' · Resp: '+a.responsavel:''}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${totalR} itens · S:${sim} · Informante: ${escH(a.informante)}${a.responsavel?' · Resp: '+escH(a.responsavel):''}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div></div>
       ${btnDel}
     </div>`;
@@ -2296,7 +2296,7 @@ function renderHistoricoItem(a){
     const cor=aus===0?'badge-baixo':aus===1?'badge-medio':'badge-alto';
     return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
       <div style="flex-shrink:0;"><div style="font-size:.68rem;color:#9370db;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">IRDI</div></div>
-      <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${Object.keys(a.respostas||{}).length} avaliados · Informante: ${a.informante}${a.responsavel?' · Resp: '+a.responsavel:''}</p></div>
+      <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${Object.keys(a.respostas||{}).length} avaliados · Informante: ${escH(a.informante)}${a.responsavel?' · Resp: '+escH(a.responsavel):''}</p></div>
       <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cor}">${aus} ausência(s)</span></div>
       ${btnDel}
     </div>`;
@@ -2321,7 +2321,7 @@ function renderHistoricoGeral(){
       else if(a.tipo==='irdi'){const aus=a.totalAusencias!==undefined?a.totalAusencias:Object.values(a.respostas||{}).filter(r=>r==='A').length;res=`<span class="badge ${aus===0?'badge-baixo':aus===1?'badge-medio':'badge-alto'}">${aus} ausência(s)</span>`;}
       const NOMES={mchat:'M-CHAT-R',snap:'SNAP-IV',portage:'PORTAGE',irdi:'IRDI',gad7:'GAD-7',dass21:'DASS-21',lawton:'LAWTON',cdr:'CDR',katz:'KATZ'};
       return`<tr><td><strong style="color:var(--accent)">${NOMES[a.tipo]||a.tipo}</strong></td>
-        <td>${a.pacienteNome}</td><td>${formatDate(a.data)}</td><td>${res}</td>
+        <td>${escH(a.pacienteNome)}</td><td>${formatDate(a.data)}</td><td>${res}</td>
         <td><button class="btn btn-outline btn-sm" onclick="verAplicacao('${a.id}')">Ver</button> <button class="btn btn-danger btn-sm" onclick="deletarAplicacao('${a.id}')">🗑</button></td></tr>`;
     }).join('');
 }
@@ -2367,11 +2367,11 @@ function gerarPdfMchat(){
   const ic={baixo:'🟢',medio:'🟡',alto:'🔴'};
   const cc={baixo:'#4A8FB8',medio:'#f0b429',alto:'#ef4444'};
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>M-CHAT-R — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>M-CHAT-R — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>M-CHAT-R — Resultado de Aplicação</h1>
   <p style="text-align:center;color:#666;font-size:11px;">© 2009 Robins, Fein & Barton · Tradução: Losapio, Siquara, Lampreia, Lázaro & Pondé</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <div style="background:${cc[ap.cor]}20;border:2px solid ${cc[ap.cor]};border-radius:8px;padding:14px;text-align:center;margin-bottom:16px;">
     <div style="font-size:24px;">${ic[ap.cor]}</div>
     <div style="font-size:20px;font-weight:bold;color:${cc[ap.cor]};margin:4px 0;">${ap.nivel}</div>
@@ -2382,7 +2382,7 @@ function gerarPdfMchat(){
   ${MCHAT.map(q=>{const r=ap.respostas[q.n];const eR=(q.ricoSim&&r==='sim')||(!q.ricoSim&&r==='nao');
     return`<tr><td>${q.n}</td><td>${q.texto}</td><td style="text-align:center;font-weight:bold;">${r==='sim'?'Sim':'Não'}</td><td style="text-align:center;color:${eR?'#ef4444':'#4A8FB8'}">${eR?'⚠️ Risco':'✓ OK'}</td></tr>`;
   }).join('')}</tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:16px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
   </body></html>`);win.document.close();
@@ -2395,11 +2395,11 @@ function gerarPdfSnap(){
   const{d,h,t}=ap.scores;
   const opts=['Nem um pouco','Só um pouco','Bastante','Demais'];
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>SNAP-IV — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>SNAP-IV — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>SNAP-IV — Resultado de Aplicação</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Mattos et al. Rev. Psiq. RS 28(3):290-297 · Swanson, 1992</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td></tr></table>
   <table style="margin-bottom:16px;text-align:center;"><thead><tr><th>Subescala</th><th>Pontuação</th><th>Corte</th><th>Resultado</th></tr></thead><tbody>
     <tr><td>Desatenção (1–9)</td><td style="font-size:16px;font-weight:bold;color:${d>=6?'#ef4444':'#4A8FB8'}">${d}/9</td><td>≥6</td><td>${d>=6?'⚠️ Acima do corte':'✓ Normal'}</td></tr>
     <tr><td>Hiperatividade/Impulsividade (10–18)</td><td style="font-size:16px;font-weight:bold;color:${h>=6?'#ef4444':'#4A8FB8'}">${h}/9</td><td>≥6</td><td>${h>=6?'⚠️ Acima do corte':'✓ Normal'}</td></tr>
@@ -2410,7 +2410,7 @@ function gerarPdfSnap(){
     return`<tr><td>${q.n}</td><td>${sn[q.sub]}</td><td>${q.texto}</td><td style="text-align:center;">${r}—${opts[r]}</td><td style="text-align:center;color:${r>=2?'#ef4444':'#4A8FB8'}">${r>=2?'Clínico':'Normal'}</td></tr>`;
   }).join('')}</tbody></table>
   <p style="margin-top:10px;font-size:10px;color:#999;">Pontos de corte: Costa et al. (amostra 680 crianças/adolescentes BH). Não substitui avaliação clínica completa.</p>
-  ${ap.obs?`<p style="font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
   </body></html>`);win.document.close();
@@ -2667,8 +2667,8 @@ function mostrarResultadoPortage(ap){
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:20px;">
       <div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:6px;">Resultado — Guia Portage</div>
       <div style="font-size:.85rem;color:var(--text2);margin-bottom:16px;">
-        Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}
-        ${ap.responsavel?` · Responsável: <strong>${ap.responsavel}</strong>`:''}
+        Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}
+        ${ap.responsavel?` · Responsável: <strong>${escH(ap.responsavel)}</strong>`:''}
       </div>
       <div class="cards-row cols-3" style="margin-bottom:16px;">
         <div class="stat-card"><div class="label">✓ Alcançado</div><div class="value" style="color:var(--success)">${totalSim}</div><div class="sub">${pctGeral}% dos avaliados</div></div>
@@ -2836,7 +2836,7 @@ function renderPortageHistorico(){
       const nao=Object.values(a.respostas).filter(r=>r==='N').length;
       return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
         <div style="flex-shrink:0;"><div style="font-size:.68rem;color:var(--accent3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">PORTAGE</div></div>
-        <div class="historico-info"><h4>${a.pacienteNome}</h4><p>${totalR} itens · S:${sim} N:${nao} AV:${totalR-sim-nao} · Informante: ${a.informante}</p></div>
+        <div class="historico-info"><h4>${escH(a.pacienteNome)}</h4><p>${totalR} itens · S:${sim} N:${nao} AV:${totalR-sim-nao} · Informante: ${escH(a.informante)}</p></div>
         <div class="historico-data"><div class="data">${formatDate(a.data)}</div></div>
       </div>`;
     }).join('');
@@ -2964,7 +2964,7 @@ function gerarPdfPortage(){
   }));
 
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Portage — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Portage — ${escH(ap.pacienteNome)}</title>
   <style>
     body{font-family:Georgia,serif;margin:28px 32px;color:#111;font-size:11px;}
     h1{font-size:18px;text-align:center;margin-bottom:4px;}
@@ -2985,16 +2985,16 @@ function gerarPdfPortage(){
 
   <table class="info-table" style="margin-bottom:12px;border:1px solid #ddd;background:#fafafa;">
     <tr>
-      <td><b>Paciente:</b> ${ap.pacienteNome}</td>
+      <td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td>
       <td><b>Data Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td>
       <td><b>Data Aval.:</b> ${formatDate(ap.data)}</td>
     </tr>
     <tr>
-      <td><b>Informante:</b> ${ap.informante}</td>
-      <td><b>Responsável:</b> ${ap.responsavel||'-'}</td>
+      <td><b>Informante:</b> ${escH(ap.informante)}</td>
+      <td><b>Responsável:</b> ${escH(ap.responsavel||'-')}</td>
       <td><b>Profissional:</b> ${rodapeAssinatura()}</td>
     </tr>
-    ${ap.obs?`<tr><td colspan="3"><b>Obs:</b> ${ap.obs}</td></tr>`:''}
+    ${ap.obs?`<tr><td colspan="3"><b>Obs:</b> ${escH(ap.obs)}</td></tr>`:''}
   </table>
 
   <h2>1. Resumo Geral</h2>
@@ -3109,8 +3109,9 @@ function abrirEditarPerfil(){
 }
 
 function rodapeAssinatura(){
-  return `${perfilProfissional.nome||''}${perfilProfissional.registro?' · '+perfilProfissional.registro:''}${perfilProfissional.profissao?' · '+perfilProfissional.profissao:''}`;
+  return escH(`${perfilProfissional.nome||''}${perfilProfissional.registro?' · '+perfilProfissional.registro:''}${perfilProfissional.profissao?' · '+perfilProfissional.profissao:''}`);
 }
+function escH(t){return String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 const IRDI_FAIXAS = ['0-4','4-8','8-12','12-18'];
 const IRDI_ITENS = {
   '0-4': [
@@ -3371,8 +3372,8 @@ function mostrarResultadoIrdi(ap){
       <div class="resultado-titulo">${ap.totalAusencias===0?'Sem Indicadores de Risco':ap.totalAusencias===1?'Atenção — 1 Indicador Ausente':'Triagem Positiva — Risco Identificado'}</div>
       <div class="resultado-pontuacao">${ap.totalAusencias}<span style="font-size:1.5rem;opacity:.5"> ausência(s)</span></div>
       <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">
-        Paciente: <strong>${ap.pacienteNome||''}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante||''}
-        ${ap.responsavel?` · Responsável: <strong>${ap.responsavel}</strong>`:''}
+        Paciente: <strong>${escH(ap.pacienteNome||'')}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante||'')}
+        ${ap.responsavel?` · Responsável: <strong>${escH(ap.responsavel)}</strong>`:''}
       </div>
     </div>
     <div class="cards-row cols-3" style="margin-bottom:20px;">
@@ -3437,8 +3438,8 @@ function renderIrdiHistorico(){
       return`<div class="historico-item" onclick="verAplicacao('${a.id}')">
         <div style="flex-shrink:0;"><div style="font-size:.68rem;color:#9370db;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">IRDI</div></div>
         <div class="historico-info">
-          <h4>${a.pacienteNome}</h4>
-          <p>${Object.keys(a.respostas||{}).length} indicadores avaliados · Informante: ${a.informante}${a.responsavel?' · Resp: '+a.responsavel:''}</p>
+          <h4>${escH(a.pacienteNome)}</h4>
+          <p>${Object.keys(a.respostas||{}).length} indicadores avaliados · Informante: ${escH(a.informante)}${a.responsavel?' · Resp: '+escH(a.responsavel):''}</p>
         </div>
         <div class="historico-data"><div class="data">${formatDate(a.data)}</div><span class="badge ${cor}">${label}</span></div>
       </div>`;
@@ -3462,16 +3463,16 @@ function gerarPdfIrdi(){
       linhas+=`<tr><td>${i.n}</td><td>${i.texto}</td><td style="text-align:center;font-weight:bold;color:${r==='P'?'#4A8FB8':'#ef4444'}">${r==='P'?'✓ Presente':'✗ Ausente'}</td></tr>`;
     });
   });
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IRDI — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IRDI — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:18px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body>
   <h1>IRDI — Indicadores Clínicos de Risco para o Desenvolvimento Infantil</h1>
   <p style="text-align:center;font-size:11px;color:#666;">Kupfer et al. — Pesquisa Multicêntrica de Indicadores Clínicos de Risco para o Desenvolvimento Infantil (1999–2008)</p>
   <table style="margin-bottom:14px;"><tr>
-    <td><b>Paciente:</b> ${ap.pacienteNome}</td>
+    <td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td>
     <td><b>Data:</b> ${formatDate(ap.data)}</td>
-    <td><b>Informante:</b> ${ap.informante}</td>
-    ${ap.responsavel?`<td><b>Responsável:</b> ${ap.responsavel}</td>`:''}
+    <td><b>Informante:</b> ${escH(ap.informante)}</td>
+    ${ap.responsavel?`<td><b>Responsável:</b> ${escH(ap.responsavel)}</td>`:''}
     <td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td>
   </tr></table>
   <div style="text-align:center;padding:12px;border:2px solid ${cor};border-radius:6px;margin:12px 0;">
@@ -3481,7 +3482,7 @@ function gerarPdfIrdi(){
     <span style="font-size:12px;color:#555;">${totalResp} avaliados · ${presentes} presentes · ${ap.totalAusencias} ausentes</span>
   </div>
   <table><thead><tr><th>Nº</th><th>Indicador</th><th>Resultado</th></tr></thead><tbody>${linhas}</tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#9370db;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
   </body></html>`);win.document.close();
@@ -3579,7 +3580,7 @@ function mostrarResultadoGad7(ap){
     <div class="resultado-box ${f.cor}">
       <div class="resultado-titulo">${f.nivel}</div>
       <div class="resultado-pontuacao">${ap.pontos}<span style="font-size:1.4rem;opacity:.5">/21</span></div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:.95rem;font-weight:600;">${positivo?'⚠️ Rastreio positivo (≥ 10) — investigação clínica indicada':'✓ Abaixo do ponto de corte de rastreio (10)'}</div>
       ${ap.dificuldade?`<div style="font-size:.85rem;color:var(--text2);margin-top:10px;">Dificuldade relatada no dia a dia: <strong>${ap.dificuldade}</strong></div>`:''}
     </div>
@@ -3625,11 +3626,11 @@ function gerarPdfGad7(){
   const f=faixaGad7(ap.pontos);
   const cc={baixo:'#2F7A63',medio:'#A9711A',alto:'#B3261E'};
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>GAD-7 — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>GAD-7 — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>GAD-7 — Resultado de Aplicação</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Generalized Anxiety Disorder 7 · Spitzer, Kroenke, Williams &amp; Löwe (2006)</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <div style="background:${cc[f.cor]}20;border:2px solid ${cc[f.cor]};border-radius:8px;padding:14px;text-align:center;margin-bottom:16px;">
     <div style="font-size:20px;font-weight:bold;color:${cc[f.cor]};margin:4px 0;">${f.nivel}</div>
     <div style="font-size:15px;margin:4px 0;"><b>Pontuação total: ${ap.pontos}/21</b></div>
@@ -3643,7 +3644,7 @@ function gerarPdfGad7(){
   }).join('')}
   <tr><td colspan="3" style="text-align:right;font-weight:bold;">Total</td><td style="text-align:center;font-weight:bold;">${ap.pontos}</td></tr>
   </tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#666;">Instrumento de rastreio; não substitui avaliação clínica.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
@@ -3755,7 +3756,7 @@ function mostrarResultadoDass21(ap){
   document.getElementById('dass21-resultado-box').innerHTML=`
     <div class="resultado-box ${pior.cor}">
       <div class="resultado-titulo">Resultado DASS-21</div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:12px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:1rem;font-weight:600;">Classificação mais alta entre as subescalas: ${pior.nivel}</div>
     </div>
     <div class="cards-row cols-3" style="margin-bottom:20px;">
@@ -3811,11 +3812,11 @@ function gerarPdfDass21(){
   const fs={d:faixaDass('d',s.d),a:faixaDass('a',s.a),e:faixaDass('e',s.e)};
   const cc={baixo:'#2F7A63',medio:'#A9711A',alto:'#B3261E'};
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DASS-21 — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>DASS-21 — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>DASS-21 — Resultado de Aplicação</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Escala de Depressão, Ansiedade e Estresse · Lovibond &amp; Lovibond (1995) · versão brasileira de Vignola &amp; Tucci (2014)</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <table style="margin-bottom:16px;"><thead><tr><th>Subescala</th><th>Pontuação (×2)</th><th>Classificação</th></tr></thead><tbody>
   ${['d','a','e'].map(k=>`<tr><td><b>${DASS_NOMES[k]}</b></td><td style="text-align:center;font-weight:bold;">${s[k]}</td><td style="color:${cc[fs[k].cor]};font-weight:bold;">${fs[k].nivel}</td></tr>`).join('')}
   </tbody></table>
@@ -3830,7 +3831,7 @@ function gerarPdfDass21(){
   ${DASS21.map(q=>{const r=ap.respostas[q.n]||0;
     return`<tr><td>${q.n}</td><td>${DASS_NOMES[q.sub]}</td><td>${q.texto}</td><td>${DASS21_OPTS[r]}</td><td style="text-align:center;font-weight:bold;">${r}</td></tr>`;
   }).join('')}</tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#666;">Referência: última semana. As faixas descrevem intensidade de sintomas, não diagnóstico.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
@@ -3919,7 +3920,7 @@ function mostrarResultadoLawton(ap){
     <div class="resultado-box ${f.cor}">
       <div class="resultado-titulo">${f.nivel}</div>
       <div class="resultado-pontuacao">${ap.pontos}<span style="font-size:1.4rem;opacity:.5">/27</span></div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:.95rem;font-weight:600;">${dep===0?'Independente em todas as 9 atividades':`Precisa de ajuda em ${dep} de 9 atividades`}</div>
     </div>
     <div class="table-wrap" style="margin-bottom:20px;"><table>
@@ -3969,11 +3970,11 @@ function gerarPdfLawton(){
   const dep=ap.dependentes!==undefined?ap.dependentes:dependentesLawton(ap.respostas||{});
   const cc={baixo:'#2F7A63',medio:'#A9711A',alto:'#B3261E'};
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lawton (AIVD) — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lawton (AIVD) — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>Escala de Lawton e Brody — Atividades Instrumentais de Vida Diária</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Lawton, M.P. &amp; Brody, E.M. Assessment of Older People: Self-maintaining and Instrumental Activities of Daily Living. Gerontologist 1969; 9: 179–186.</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <div style="background:${cc[f.cor]}20;border:2px solid ${cc[f.cor]};border-radius:8px;padding:14px;text-align:center;margin-bottom:16px;">
     <div style="font-size:20px;font-weight:bold;color:${cc[f.cor]};margin:4px 0;">${f.nivel}</div>
     <div style="font-size:15px;margin:4px 0;"><b>Total de pontos: ${ap.pontos}/27</b></div>
@@ -3992,7 +3993,7 @@ function gerarPdfLawton(){
     <tr><td>Dependência leve</td><td>21 – 25</td></tr>
     <tr><td>Independente</td><td>26 – 27</td></tr>
   </tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#666;">Sem ajuda = 3 · Com ajuda parcial = 2 · Não consegue = 1. A escala avalia funcionalidade e não substitui avaliação clínica.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
@@ -4510,7 +4511,7 @@ function mostrarResultadoCdr(ap){
     <div class="resultado-box ${f.cor}">
       <div class="resultado-titulo">${f.nivel}</div>
       <div class="resultado-pontuacao">CDR ${numCdr(ap.global)}</div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:.95rem;font-weight:600;">Soma das caixas (CDR-SOB): ${numCdr(ap.soma)} de 18</div>
     </div>
     <div class="table-wrap" style="margin-bottom:20px;"><table>
@@ -4563,11 +4564,11 @@ function gerarPdfCdr(){
       <table><tbody>${linhas.map(c=>`<tr><td style="width:46%;">${c.q}</td><td>${cdrTextoResposta(c,e[c.id])}</td></tr>`).join('')}</tbody></table>`;
   }).join('');
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CDR — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CDR — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:8px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>Avaliação Clínica da Demência — CDR</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Clinical Dementia Rating · Hughes et al. (1982); regras de pontuação de Morris, J.C. (1993), Neurology 43:2412-2414 · versão do HCPA, Serviço de Neurologia (2006)</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <div style="background:${cc[f.cor]}20;border:2px solid ${cc[f.cor]};border-radius:8px;padding:14px;text-align:center;margin-bottom:16px;">
     <div style="font-size:22px;font-weight:bold;color:${cc[f.cor]};margin:4px 0;">CDR ${numCdr(ap.global)}</div>
     <div style="font-size:15px;margin:4px 0;"><b>${f.nivel}</b></div>
@@ -4584,7 +4585,7 @@ function gerarPdfCdr(){
     <tr><td>3</td><td>Demência grave</td></tr>
   </tbody></table>
   ${entrev?`<h2 style="font-size:14px;margin-top:22px;page-break-before:always;">Registro da entrevista semiestruturada</h2>${entrev}`:''}
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#666;">Pontue o grau de perda em relação ao desempenho anterior e apenas a incapacidade devida à perda cognitiva. Instrumento de estadiamento, não de diagnóstico; o julgamento clínico prevalece.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
@@ -4693,7 +4694,7 @@ function mostrarResultadoKatz(ap){
     <div class="resultado-box ${f.cor}">
       <div class="resultado-titulo">${f.nivel}</div>
       <div class="resultado-pontuacao">${ap.pontos}<span style="font-size:1.4rem;opacity:.5">/6</span></div>
-      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${ap.pacienteNome}</strong> · ${formatDate(ap.data)} · Informante: ${ap.informante}</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">Paciente: <strong>${escH(ap.pacienteNome)}</strong> · ${formatDate(ap.data)} · Informante: ${escH(ap.informante)}</div>
       <div style="font-size:.95rem;font-weight:600;">Independente em ${ind} de 6 funções · dependente em ${ap.pontos}</div>
     </div>
     <div class="table-wrap" style="margin-bottom:20px;"><table>
@@ -4743,11 +4744,11 @@ function gerarPdfKatz(){
   const ind=ap.independentes!==undefined?ap.independentes:6-ap.pontos;
   const cc={baixo:'#2F7A63',medio:'#A9711A',alto:'#B3261E'};
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Índice de Katz — ${ap.pacienteNome}</title>
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Índice de Katz — ${escH(ap.pacienteNome)}</title>
   <style>body{font-family:Georgia,serif;margin:32px;color:#111;}h1{font-size:19px;text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:7px 8px;font-size:11px;text-align:left;border:1px solid #ddd;}td{padding:6px 8px;font-size:11px;border:1px solid #eee;}@media print{button{display:none}}</style></head>
   <body><h1>Índice de Katz — Atividades Básicas de Vida Diária</h1>
   <p style="text-align:center;color:#666;font-size:11px;">Katz, S. et al. (1963) · formulário da Secretaria Municipal de Saúde do Rio de Janeiro, abril de 2024</p>
-  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${ap.pacienteNome}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${ap.informante}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
+  <table style="margin-bottom:16px;"><tr><td><b>Paciente:</b> ${escH(ap.pacienteNome)}</td><td><b>Data:</b> ${formatDate(ap.data)}</td><td><b>Informante:</b> ${escH(ap.informante)}</td><td><b>Nasc.:</b> ${ap.nascimento?formatDate(ap.nascimento):'-'}</td></tr></table>
   <div style="background:${cc[f.cor]}20;border:2px solid ${cc[f.cor]};border-radius:8px;padding:14px;text-align:center;margin-bottom:16px;">
     <div style="font-size:20px;font-weight:bold;color:${cc[f.cor]};margin:4px 0;">${f.nivel}</div>
     <div style="font-size:15px;margin:4px 0;"><b>Pontuação total: ${ap.pontos} de 6</b></div>
@@ -4768,7 +4769,7 @@ function gerarPdfKatz(){
     <tr><td>5</td><td>Independente em uma função e dependente em cinco</td></tr>
     <tr><td>6</td><td>Dependente em todas as seis funções</td></tr>
   </tbody></table>
-  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${ap.obs}</p>`:''}
+  ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#666;">A pontuação conta as funções com dependência. "Assistência" significa supervisão ou ajuda direta de outra pessoa.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>

@@ -507,7 +507,7 @@ function carregarPerfil(){
   if(raw)try{perfilProfissional=JSON.parse(raw);}catch(e){}
 }
 function rodapeAssinatura(){
-  return`${perfilProfissional.nome||''}${perfilProfissional.registro?' · '+perfilProfissional.registro:''}${perfilProfissional.profissao?' · '+perfilProfissional.profissao:''}`;
+  return escH(`${perfilProfissional.nome||''}${perfilProfissional.registro?' · '+perfilProfissional.registro:''}${perfilProfissional.profissao?' · '+perfilProfissional.profissao:''}`);
 }
 
 // NAV
@@ -547,7 +547,7 @@ function renderHome(){
 function iniciarAplicacao(){
   const sel=document.getElementById('modal-pac-sel');
   sel.innerHTML='<option value="">Selecione o paciente</option>'+
-    psiState.pacientes.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('')+
+    psiState.pacientes.map(p=>`<option value="${p.id}">${escH(p.nome)}</option>`).join('')+
     '<option value="__novo__">➕ Cadastrar novo paciente</option>';
   document.getElementById('novo-pac-fields').style.display='none';
   // paciente vindo da ficha do PsiControl

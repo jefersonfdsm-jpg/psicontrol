@@ -1740,14 +1740,14 @@ function abrirExportPaciente(){
   const sel=document.getElementById('export-paciente-select');
   sel.style.display=sel.style.display==='none'?'block':'none';
   if(sel.style.display==='block'){
-    document.getElementById('exp-pac-clinica').innerHTML=state.clinicas.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+    document.getElementById('exp-pac-clinica').innerHTML=state.clinicas.map(c=>`<option value="${c.id}">${fxEsc(c.nome)}</option>`).join('');
     atualizarExpPacientes();
   }
 }
 function atualizarExpPacientes(){
   const cid=document.getElementById('exp-pac-clinica').value;
   const pacs=getPacientesDaClinica(cid);
-  document.getElementById('exp-pac-id').innerHTML=pacs.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('')||'<option value="">Nenhum paciente</option>';
+  document.getElementById('exp-pac-id').innerHTML=pacs.map(p=>`<option value="${p.id}">${fxEsc(p.nome)}</option>`).join('')||'<option value="">Nenhum paciente</option>';
 }
 function exportarPaciente(){
   const pid=document.getElementById('exp-pac-id').value;if(!pid){showToast('⚠️ Selecione um paciente');return;}
@@ -1869,10 +1869,10 @@ function renderSidebarClinics(){
     <div class="clinica-nav">
       <div class="clinica-header ${currentClinicaId===c.id?'open':''}" onclick="toggleClinicaNav('nav-${c.id}',this);showPage('clinica','${c.id}')">
         <span class="dot" style="background:${c.cor||'#2E6E97'}"></span>
-        <span style="flex:1;font-size:.85rem;">${c.nome}</span><span class="arrow">›</span>
+        <span style="flex:1;font-size:.85rem;">${fxEsc(c.nome)}</span><span class="arrow">›</span>
       </div>
       <div class="clinica-subs ${currentClinicaId===c.id?'open':''}" id="nav-${c.id}">
-        ${getPacientesDaClinica(c.id).slice(0,8).map(p=>`<div class="clinica-sub ${currentPacienteId===p.id?'active':''}" onclick="showPage('paciente','${p.id}')"><span>•</span>${p.nome.split(' ')[0]}</div>`).join('')}
+        ${getPacientesDaClinica(c.id).slice(0,8).map(p=>`<div class="clinica-sub ${currentPacienteId===p.id?'active':''}" onclick="showPage('paciente','${p.id}')"><span>•</span>${fxEsc(p.nome.split(' ')[0])}</div>`).join('')}
         ${getPacientesDaClinica(c.id).length>8?`<div class="clinica-sub" style="opacity:.6;cursor:pointer" onclick="showPage('clinica','${c.id}')">+${getPacientesDaClinica(c.id).length-8} mais...</div>`:''}
       </div>
     </div>`).join('');
@@ -2016,8 +2016,8 @@ function renderCalLista(diaSelecionado, mapasDias){
     return`<div class="cal-lista-item" onclick="${pac?`showPage('paciente','${pac.id}')`:''}">
       <div class="cal-lista-num" style="background:${statusCor[s.status]||'var(--accent)'}">${i+1}</div>
       <div class="cal-lista-info">
-        <h4>${pac?pac.nome:'Paciente'}</h4>
-        <p>${cli?cli.nome:''} · <span style="color:${statusCor[s.status]||'var(--text2)'}">${s.status||'agendada'}</span>${s.dur?` · ${s.dur}min`:''}</p>
+        <h4>${fxEsc(pac?pac.nome:'Paciente')}</h4>
+        <p>${fxEsc(cli?cli.nome:'')} · <span style="color:${statusCor[s.status]||'var(--text2)'}">${s.status||'agendada'}</span>${s.dur?` · ${s.dur}min`:''}</p>
       </div>
       <div class="cal-lista-data">
         <div class="dia">${String(dt.getDate()).padStart(2,'0')}</div>
@@ -2202,7 +2202,7 @@ function iniRenderPacientes(){
 
     return `<button class="ini-pac" type="button" onclick="showPage('paciente','${p.id}')">
       <span class="ini-pac-topo">
-        <span class="ini-ini">${fxIniciais(p.nome)}</span>
+        <span class="ini-ini">${fxEsc(fxIniciais(p.nome))}</span>
         <span style="min-width:0;">
           <span class="ini-nome" style="display:block;">${fxEsc(p.nome)}</span>
           <span class="ini-sub">${p.nasc ? calcIdade(p.nasc)+' · ' : ''}${fxEsc(c ? c.nome : 'Sem clínica')}</span>
@@ -2296,7 +2296,7 @@ function renderHome(){
         <div class="sessao-num" style="background:var(--danger)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
-        <div class="sessao-info"><h4>${t.nome}</h4><p>${t.cat} · ${t.qty} restante(s)</p></div>
+        <div class="sessao-info"><h4>${fxEsc(t.nome)}</h4><p>${fxEsc(t.cat)} · ${t.qty} restante(s)</p></div>
       </div>`).join('');
   }
 }
@@ -2490,7 +2490,7 @@ function deleteClinica(){
 function renderClinicaPage(){
   const c=getClinica(currentClinicaId);if(!c)return;
   document.getElementById('clinica-breadcrumb').textContent=c.nome;
-  document.getElementById('clinica-page-name').innerHTML=`<span class="clinica-color-dot" style="background:${c.cor||'#2E6E97'}"></span>${c.nome}`;
+  document.getElementById('clinica-page-name').innerHTML=`<span class="clinica-color-dot" style="background:${c.cor||'#2E6E97'}"></span>${fxEsc(c.nome)}`;
   document.getElementById('clinica-page-sub').textContent=`${getPacientesDaClinica(c.id).length} paciente(s)`;
   renderSidebarClinics();renderPacientes();
 }
@@ -2500,7 +2500,7 @@ function renderPacientes(){
   const bg={ativo:'<span class="badge badge-active">Ativo</span>',inativo:'<span class="badge badge-inactive">Inativo</span>',espera:'<span class="badge badge-waiting">Espera</span>'};
   document.getElementById('tabela-pacientes').innerHTML=pacs.length===0
     ?`<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text3)">Nenhum paciente cadastrado</td></tr>`
-    :pacs.map(p=>`<tr><td><strong style="color:var(--text);cursor:pointer" onclick="showPage('paciente','${p.id}')">${p.nome}</strong></td><td>${calcIdade(p.nasc)}</td><td>${p.diag||'-'}</td><td>${getSessoesDoPaciente(p.id).filter(s=>s.status==='realizada').length} sessão(ões)</td><td>${bg[p.status]||'-'}</td><td><button class="btn btn-outline btn-sm" onclick="showPage('paciente','${p.id}')">Ver</button> <button class="btn btn-danger btn-sm" onclick="deletePaciente('${p.id}')">🗑</button></td></tr>`).join('');
+    :pacs.map(p=>`<tr><td><strong style="color:var(--text);cursor:pointer" onclick="showPage('paciente','${p.id}')">${fxEsc(p.nome)}</strong></td><td>${calcIdade(p.nasc)}</td><td>${fxEsc(p.diag||'-')}</td><td>${getSessoesDoPaciente(p.id).filter(s=>s.status==='realizada').length} sessão(ões)</td><td>${bg[p.status]||'-'}</td><td><button class="btn btn-outline btn-sm" onclick="showPage('paciente','${p.id}')">Ver</button> <button class="btn btn-danger btn-sm" onclick="deletePaciente('${p.id}')">🗑</button></td></tr>`).join('');
 }
 function salvarPaciente(){
   const nome=document.getElementById('pac-nome').value.trim();if(!nome){showToast('⚠️ Informe o nome');return;}
@@ -2572,7 +2572,7 @@ let fxAbaAtual = 'resumo';
 let fxCache = { pacienteId:null, prontuarios:null, documentos:null, avaliacoes:null };
 
 function fxEsc(t){
-  return String(t==null?'':t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  return String(t==null?'':t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function fxIniciais(nome){
   const partes = String(nome||'').trim().split(/\s+/).filter(Boolean);
@@ -2959,7 +2959,7 @@ function renderPacientePage(){
         <div class="sessao-info" style="flex:1">
           <h4>${formatDate(s.data)} · ${s.dur||50}min · <span class="badge ${sm[s.status]?.[0]||''}">${sm[s.status]?.[1]||''} ${s.status}</span> · <span style="font-size:.75rem;color:${s.cobr==='pago'?'var(--success)':s.cobr==='pendente'?'var(--accent3)':'var(--text3)'}">${s.cobr||''}</span></h4>
           ${s.resumo?`<p style="margin-top:4px">${s.resumo}</p>`:''}
-          ${s.prox?`<p style="margin-top:4px;color:var(--accent)">→ ${s.prox}</p>`:''}
+          ${s.prox?`<p style="margin-top:4px;color:var(--accent)">→ ${fxEsc(s.prox)}</p>`:''}
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
           <button class="btn btn-outline btn-sm" onclick="editSessao('${s.id}')">✏️</button>
@@ -3142,8 +3142,8 @@ function renderFinanceiro(){
           return`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(247,201,72,.1);">
             <input type="checkbox" class="pend-check" value="${s.id}" style="width:15px;height:15px;cursor:pointer;accent-color:var(--success);">
             <div style="flex:1;">
-              <span style="font-size:.87rem;color:var(--text);font-weight:500;">${pac?pac.nome:'?'}</span>
-              <span style="font-size:.75rem;color:var(--text3);margin-left:8px;">${cli?cli.nome:''} · ${formatDate(s.data)}</span>
+              <span style="font-size:.87rem;color:var(--text);font-weight:500;">${fxEsc(pac?pac.nome:'?')}</span>
+              <span style="font-size:.75rem;color:var(--text3);margin-left:8px;">${fxEsc(cli?cli.nome:'')} · ${formatDate(s.data)}</span>
             </div>
             <span style="font-family:'DM Serif Display',serif;color:var(--accent3);">${formatMoney(val)}</span>
           </div>`;
@@ -3158,8 +3158,8 @@ function renderFinanceiro(){
     :items.sort((a,b)=>new Date(b.data)-new Date(a.data)).map(f=>`
     <div class="fin-item">
       <div>
-        <div class="name">${f.desc}${f.auto?` <span style="font-size:.65rem;background:rgba(78,205,196,.15);color:var(--accent2);padding:1px 6px;border-radius:4px;margin-left:4px;">auto</span>`:''}</div>
-        <div class="date">${formatDate(f.data)} · ${f.cat||''}</div>
+        <div class="name">${fxEsc(f.desc)}${f.auto?` <span style="font-size:.65rem;background:rgba(78,205,196,.15);color:var(--accent2);padding:1px 6px;border-radius:4px;margin-left:4px;">auto</span>`:''}</div>
+        <div class="date">${formatDate(f.data)} · ${fxEsc(f.cat||'')}</div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
         <div class="fin-amount ${tipo}">${formatMoney(f.valor)}</div>
@@ -3242,7 +3242,7 @@ function renderRelatorioMensal(){
   document.getElementById('rel-mensal-filtros').innerHTML=filtros.map(f=>`
     <span class="tag ${relMensalFiltro===f.id?'selected':''}"
       style="${relMensalFiltro===f.id?`background:${f.cor}22;border-color:${f.cor};color:${f.cor}`:''}"
-      onclick="relMensalSetFiltro('${f.id}')">${f.label}</span>
+      onclick="relMensalSetFiltro('${f.id}')">${fxEsc(f.label)}</span>
   `).join('');
 
   // Filtrar receitas por fonte
@@ -3286,7 +3286,7 @@ function renderRelatorioMensal(){
     ?'<div style="padding:16px;text-align:center;color:var(--text3)">Nenhum lançamento</div>'
     :items.sort((a,b)=>new Date(b.data)-new Date(a.data)).map(f=>`
       <div class="fin-item">
-        <div><div class="name">${f.desc}</div><div class="date">${formatDate(f.data)} · ${f.cat||''}</div></div>
+        <div><div class="name">${fxEsc(f.desc)}</div><div class="date">${formatDate(f.data)} · ${fxEsc(f.cat||'')}</div></div>
         <div class="fin-amount ${tipo}">${formatMoney(f.valor)}</div>
       </div>`).join('');
   document.getElementById('rel-mensal-receitas').innerHTML=mkFin(recMes,'receita');
@@ -3300,7 +3300,7 @@ function renderRelatorioMensal(){
       <tbody>${pendMes.sort((a,b)=>new Date(a.data)-new Date(b.data)).map(s=>{
         const pac=getPaciente(s.pacienteId);const cli=pac?getClinica(pac.clinicaId):null;
         const val=valorBrutoSessao(s);
-        return`<tr><td>${pac?pac.nome:'?'}</td><td>${cli?cli.nome:'-'}</td><td>${formatDate(s.data)}</td><td style="color:var(--accent3);font-family:'DM Serif Display',serif">${formatMoney(val)}</td></tr>`;
+        return`<tr><td>${fxEsc(pac?pac.nome:'?')}</td><td>${fxEsc(cli?cli.nome:'-')}</td><td>${formatDate(s.data)}</td><td style="color:var(--accent3);font-family:'DM Serif Display',serif">${formatMoney(val)}</td></tr>`;
       }).join('')}</tbody></table>`;
   }
 }
@@ -3316,7 +3316,7 @@ function renderSidebarRendas(){
     <div class="clinica-nav">
       <div class="clinica-header" onclick="showPage('renda-fixa','${r.id}')" style="padding:8px 12px;">
         <span class="dot" style="background:${r.cor||'#4ecdc4'}"></span>
-        <span style="flex:1;font-size:.85rem;">${r.nome}</span>
+        <span style="flex:1;font-size:.85rem;">${fxEsc(r.nome)}</span>
         <span style="font-size:.75rem;color:var(--text3)">${formatMoney(r.valor)}/mês</span>
       </div>
     </div>`).join('');
@@ -3468,7 +3468,7 @@ function renderRendaFixaLancamentos(){
   lista.innerHTML=lancamentos.map(f=>`
     <div class="fin-item">
       <div style="flex:1">
-        <div style="font-size:.88rem;font-weight:500">${f.desc||r.nome}</div>
+        <div style="font-size:.88rem;font-weight:500">${fxEsc(f.desc||r.nome)}</div>
         <div style="font-size:.76rem;color:var(--text3)">${formatDate(f.data)}</div>
       </div>
       <div style="color:var(--success);font-weight:600">${formatMoney(f.valor)}</div>
@@ -3499,7 +3499,7 @@ function processFile(file){
     document.getElementById('rel-file-preview').className='file-preview-ready';
     document.getElementById('rel-file-preview').innerHTML=`
       <span class="file-icon">${icon}</span>
-      <div><div class="file-name">${file.name}</div><div class="file-size">${kb} KB</div></div>
+      <div><div class="file-name">${fxEsc(file.name)}</div><div class="file-size">${kb} KB</div></div>
       <button class="file-remove" onclick="removerArquivo(event)" title="Remover">✕</button>`;
   };
   reader.readAsDataURL(file);
@@ -3513,12 +3513,12 @@ function removerArquivo(e){
 }
 
 function populateRelatorioSelects(){
-  document.getElementById('rel-clinica').innerHTML=state.clinicas.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+  document.getElementById('rel-clinica').innerHTML=state.clinicas.map(c=>`<option value="${c.id}">${fxEsc(c.nome)}</option>`).join('');
   atualizarPacientesSelect();
 }
 function atualizarPacientesSelect(){
   const pacs=getPacientesDaClinica(document.getElementById('rel-clinica').value);
-  document.getElementById('rel-paciente').innerHTML=pacs.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('')||'<option value="">Nenhum paciente</option>';
+  document.getElementById('rel-paciente').innerHTML=pacs.map(p=>`<option value="${p.id}">${fxEsc(p.nome)}</option>`).join('')||'<option value="">Nenhum paciente</option>';
 }
 function salvarRelatorio(){
   const titulo=document.getElementById('rel-titulo').value.trim();if(!titulo){showToast('⚠️ Informe o título');return;}
@@ -3538,7 +3538,7 @@ function renderRelatoriosPastas(){
   state.relatorios.forEach(r=>{const key=r.pacienteId||r.clinicaId||'_';if(!pastas[key])pastas[key]={pac:getPaciente(r.pacienteId),cli:getClinica(r.clinicaId),count:0,key};pastas[key].count++;});
   document.getElementById('rel-pasta-grid').innerHTML=Object.keys(pastas).length===0
     ?'<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📁</div><p>Nenhum relatório arquivado</p></div>'
-    :Object.values(pastas).map(p=>`<div class="pasta-card" onclick="renderRelatoriosPasta('${p.key}')"><div class="pasta-icon">📁</div><h4>${p.pac?p.pac.nome:'Paciente removido'}</h4><p>${p.cli?p.cli.nome:''} · ${p.count} relatório(s)</p></div>`).join('');
+    :Object.values(pastas).map(p=>`<div class="pasta-card" onclick="renderRelatoriosPasta('${p.key}')"><div class="pasta-icon">📁</div><h4>${fxEsc(p.pac?p.pac.nome:'Paciente removido')}</h4><p>${fxEsc(p.cli?p.cli.nome:'')} · ${p.count} relatório(s)</p></div>`).join('');
 }
 function renderRelatoriosPasta(key){
   currentRelPasta=key;
@@ -3555,9 +3555,9 @@ function renderRelatoriosPasta(key){
     return`<div class="relatorio-item">
       <div class="rel-icon">${temArq?iconeArq:'📋'}</div>
       <div class="rel-info">
-        <h4>${r.titulo}</h4>
-        <p>${r.tipo} · ${formatDate(r.data)}${temArq?` · <span style="color:var(--accent2);font-size:.75rem">📎 ${r.arquivo.nome}</span>`:''}</p>
-        ${r.conteudo?`<p style="margin-top:4px;font-style:italic;color:var(--text3)">${r.conteudo.slice(0,100)}${r.conteudo.length>100?'…':''}</p>`:''}
+        <h4>${fxEsc(r.titulo)}</h4>
+        <p>${fxEsc(r.tipo)} · ${formatDate(r.data)}${temArq?` · <span style="color:var(--accent2);font-size:.75rem">📎 ${fxEsc(r.arquivo.nome)}</span>`:''}</p>
+        ${r.conteudo?`<p style="margin-top:4px;font-style:italic;color:var(--text3)">${fxEsc(r.conteudo.slice(0,100))}${r.conteudo.length>100?'…':''}</p>`:''}
       </div>
       <div class="rel-actions">
         ${temArq?`<button class="btn btn-outline btn-sm" onclick="baixarArquivo('${r.id}')">⬇️ Baixar</button>`:''}
@@ -3600,8 +3600,8 @@ function renderTestes(){
     :testes.map(t=>{
         const qty=Number(t.qty),min=Number(t.min||5),pct=Math.min(100,Math.round(qty/Math.max(qty,min*3,30)*100));
         return`<div class="teste-card">
-          <div class="teste-header"><div><div class="teste-nome">${t.nome}</div><div class="teste-categoria">${t.cat}</div></div><button class="btn btn-outline btn-sm" onclick="editTeste('${t.id}')">✏️</button></div>
-          ${t.obs?`<div style="font-size:.78rem;color:var(--text3)">${t.obs}</div>`:''}
+          <div class="teste-header"><div><div class="teste-nome">${fxEsc(t.nome)}</div><div class="teste-categoria">${fxEsc(t.cat)}</div></div><button class="btn btn-outline btn-sm" onclick="editTeste('${t.id}')">✏️</button></div>
+          ${t.obs?`<div style="font-size:.78rem;color:var(--text3)">${fxEsc(t.obs)}</div>`:''}
           <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.75rem;color:var(--text3)">Estoque</span>${qty<=min?`<span style="font-size:.72rem;color:var(--danger)">⚠️ Baixo</span>`:''}</div>
           <div class="qty-bar"><div class="qty-fill ${qty<=min?'qty-low':qty<=min*2?'qty-mid':'qty-ok'}" style="width:${pct}%"></div></div></div>
           <div class="qty-controls">
@@ -3912,11 +3912,11 @@ async function carregarListaUsuarios() {
     const tbody = document.getElementById('admin-usuarios');
     tbody.innerHTML = rows.map(u => `
       <tr>
-        <td>${u.nome}</td>
-        <td>${u.email}</td>
+        <td>${fxEsc(u.nome)}</td>
+        <td>${fxEsc(u.email)}</td>
         <td><span class="badge ${u.ativo?'badge-active':'badge-inactive'}">${u.ativo?'Ativo':'Inativo'}</span></td>
         <td>
-          <button class="btn btn-outline btn-sm" onclick="abrirEditarUsuario('${u.id}','${u.nome.replace(/'/g,"\\'")}','${u.email}')">✏️</button>
+          <button class="btn btn-outline btn-sm" data-nome="${fxEsc(u.nome)}" data-email="${fxEsc(u.email)}" onclick="abrirEditarUsuario('${u.id}',this.dataset.nome,this.dataset.email)">✏️</button>
           <button class="btn btn-outline btn-sm" onclick="toggleUsuario('${u.id}',${u.ativo})">
             ${u.ativo?'🚫':'✅'}
           </button>

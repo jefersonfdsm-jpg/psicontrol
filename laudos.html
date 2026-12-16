@@ -476,9 +476,9 @@ function renderAvalCard(a){
   const nEntradas=(a.entradas||[]).length;
   return`<div class="aval-card" onclick="abrirAvaliacao('${a.id}')">
     <div class="aval-card-info">
-      <h4>${a.paciente_nome||'Paciente não informado'}</h4>
+      <h4>${escapeHtml(a.paciente_nome||'Paciente não informado')}</h4>
       <p>📅 Início: ${a.data_inicio?formatData(a.data_inicio):'—'} · ${nEntradas} sessão(ões) registrada(s)</p>
-      ${a.queixas?`<p style="margin-top:4px;color:var(--text3);font-size:.75rem">${a.queixas.slice(0,80)}${a.queixas.length>80?'...':''}</p>`:''}
+      ${a.queixas?`<p style="margin-top:4px;color:var(--text3);font-size:.75rem">${escapeHtml(a.queixas.slice(0,80))}${a.queixas.length>80?'...':''}</p>`:''}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
       <span class="aval-card-badge ${badgeClass}">${badgeLabel}</span>
@@ -523,7 +523,7 @@ function novaAvaliacao(){
   const sel=document.getElementById('nova-paciente');
   sel.innerHTML='<option value="">Selecione o paciente</option>';
   const _alvo=pacienteDaURL();
-  pacientes.forEach(p=>sel.innerHTML+=`<option value="${p.id}">${p.nome}</option>`);
+  pacientes.forEach(p=>sel.innerHTML+=`<option value="${p.id}">${escapeHtml(p.nome)}</option>`);
   sel.innerHTML+='<option value="__manual__">✏️ Digitar manualmente...</option>';
   sel.value='';
   if(_alvo && pacientes.find(p=>p.id===_alvo.id)){ sel.value=_alvo.id; }
@@ -594,7 +594,7 @@ function renderEntradas(){
       <div class="entrada-header">
         <span class="entrada-data">📅 ${formatData(e.data)}</span>
         <span class="entrada-tipo ${tipoClass}">${tipoLabel}</span>
-        <span class="entrada-titulo">${e.titulo||''}</span>
+        <span class="entrada-titulo">${escapeHtml(e.titulo||'')}</span>
       </div>
       <div class="entrada-corpo"><p>${escapeHtml(e.feito||'')}</p></div>
       ${e.resultado?`<div class="entrada-resultado">📊 ${escapeHtml(e.resultado)}</div>`:''}
@@ -819,7 +819,7 @@ function exportarLaudoPDF(){
     @media print{body{padding:20px;}}
   </style></head><body>
   <h1>Laudo Neuropsicológico</h1>
-  <div class="sub-header">Paciente: <strong>${avaliacaoAtual.paciente_nome}</strong> · Emitido em: ${hoje2}</div>
+  <div class="sub-header">Paciente: <strong>${escapeHtml(avaliacaoAtual.paciente_nome)}</strong> · Emitido em: ${hoje2}</div>
   ${Object.entries(laudoLabels).map(([key,label])=>laudoSecoes[key]?`<h2>${label}</h2><p>${escapeHtml(laudoSecoes[key])}</p>`:'').join('')}
   <div class="rodape">${profNome}${profCRP?' — CRP '+profCRP:''}</div>
   </body></html>`;
