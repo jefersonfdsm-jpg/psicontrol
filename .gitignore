@@ -16,3 +16,6 @@ PsiControl-backup_*/
 
 # Dependências, se algum dia forem instaladas aqui
 node_modules/
+
+# Pasta local da ferramenta do Supabase (criada pelo "npx supabase")
+supabase/

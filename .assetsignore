@@ -14,3 +14,4 @@ wrangler.toml
 *.json.bak
 PsiControl-backup_*
 node_modules
+supabase
