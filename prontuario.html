@@ -385,12 +385,10 @@ async function carregarDados(){
     }
     pacientes=state.pacientes||[];
     clinicas=state.clinicas||[];
-    // Adiciona pacientes criados manualmente no prontuário
-    const pacManuais=JSON.parse(localStorage.getItem('pront_pacientes_manuais')||'[]');
-    pacManuais.forEach(pm=>{if(!pacientes.find(p=>p.id===pm.id))pacientes.push(pm);});
     // Carrega registros do prontuário do Supabase
     const regs=await sbFetch(`prontuarios?usuario_id=eq.${usuarioLogado.id}&order=data.desc`)||[];
     registros=regs;
+    await migrarPacientesManuais();
     renderListaPacientes();
     abrirPacienteDaURL();
   } catch(e){showToast('Erro ao carregar dados.');}
@@ -488,15 +486,44 @@ function fecharModalNovoPaciente(){
   document.getElementById('modal-novo-pac').style.display='none';
 }
 
-function salvarNovoPaciente(){
+// grava pacientes novos na lista de pacientes da nuvem (a mesma do painel, Escalas e CBCL)
+async function gravarPacientesNuvem(novos){
+  const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+  const dados=(rows&&rows.length>0&&rows[0].dados)?rows[0].dados:{};
+  if(!Array.isArray(dados.pacientes))dados.pacientes=[];
+  novos.forEach(n=>{if(!dados.pacientes.find(p=>p.id===n.id))dados.pacientes.push(n);});
+  if(rows&&rows.length>0){
+    await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})});
+  } else {
+    await sbFetch('dados_usuario',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({usuario_id:usuarioLogado.id,dados})});
+  }
+}
+
+// Versões antigas guardavam o "novo paciente" só no navegador (pront_pacientes_manuais).
+// Leva para a nuvem os que têm evoluções desta conta; os demais podem ser de outro login
+// neste computador e ficam onde estão, sem aparecer.
+async function migrarPacientesManuais(){
+  let manuais=[];
+  try{manuais=JSON.parse(localStorage.getItem('pront_pacientes_manuais')||'[]');}catch(e){}
+  if(!manuais.length)return;
+  const meus=manuais.filter(pm=>registros.some(r=>r.paciente_id===pm.id));
+  const novos=meus.filter(pm=>!pacientes.find(p=>p.id===pm.id)).map(pm=>({id:pm.id,nome:pm.nome,obs:pm.obs||'',status:'ativo',clinicaId:''}));
+  if(novos.length){
+    try{await gravarPacientesNuvem(novos);}catch(e){return;}
+    novos.forEach(n=>pacientes.push(n));
+  }
+  const resto=manuais.filter(pm=>!meus.includes(pm));
+  if(resto.length)localStorage.setItem('pront_pacientes_manuais',JSON.stringify(resto));
+  else localStorage.removeItem('pront_pacientes_manuais');
+}
+
+async function salvarNovoPaciente(){
   const nome=document.getElementById('novo-pac-nome').value.trim();
   if(!nome){showToast('⚠️ Informe o nome do paciente.');return;}
   const obs=document.getElementById('novo-pac-obs').value.trim();
-  const novo={id:uid(),nome,obs,manual:true};
-  // Salva no localStorage para persistir
-  const manuais=JSON.parse(localStorage.getItem('pront_pacientes_manuais')||'[]');
-  manuais.push(novo);
-  localStorage.setItem('pront_pacientes_manuais',JSON.stringify(manuais));
+  const novo={id:uid(),nome,obs,status:'ativo',clinicaId:''};
+  try{await gravarPacientesNuvem([novo]);}
+  catch(e){showToast('❌ Não foi possível salvar o paciente. Tente de novo.');return;}
   pacientes.push(novo);
   fecharModalNovoPaciente();
   renderListaPacientes(document.getElementById('busca-pac').value);
