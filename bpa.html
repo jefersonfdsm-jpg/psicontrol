@@ -92,6 +92,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);hei
 .bpa-campos .field label{font-size:.64rem;margin-bottom:4px;}
 .bpa-campos .field input,.bpa-campos .field select{padding:7px 10px;font-size:.84rem;background:var(--surface);}
 .btn:disabled{opacity:.4;cursor:default;}
+/* nada do BPA aparece antes de conferir a liberacao */
+html:not(.bpa-ok) #main, html:not(.bpa-ok) #sidebar, html:not(.bpa-ok) #mobile-topbar{visibility:hidden;}
 .bpa-dias{font-size:.74rem;color:var(--text2);white-space:nowrap;}
 .bpa-acoes .bpa-btn-hoje{padding:3px 10px;}
 .bpa-cal-box{grid-column:1/-1;}
@@ -286,12 +288,12 @@ async function sbFetch(path,opts={}){
 let usuarioLogado=null;
 let perfilProfissional={nome:''};
 
-// o BPA usa a mesma liberacao do modulo Documentos
+// o BPA tem liberacao propria (acesso_bpa), dada pelo admin
 async function temAcesso(){
   if(usuarioLogado.isAdmin||usuarioLogado.email==='admin') return true;
   try{
     const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
-    return !!(rows&&rows[0]&&rows[0].dados&&rows[0].dados.acesso_docs);
+    return !!(rows&&rows[0]&&rows[0].dados&&rows[0].dados.acesso_bpa);
   }catch(e){ return false; }
 }
 async function carregarDados(){
@@ -305,10 +307,12 @@ async function entrar(){
   if(!(await temAcesso())){
     usuarioLogado=null;
     document.getElementById('login-screen').classList.remove('hidden');
-    setErro('Acesso não autorizado. O BPA usa a mesma liberação do módulo Documentos: solicite ao administrador.');
+    document.documentElement.classList.remove('bpa-ok','sessao-salva');
+    setErro('Acesso não autorizado. Solicite ao administrador.');
     return;
   }
   document.getElementById('login-screen').classList.add('hidden');
+  document.documentElement.classList.add('bpa-ok');
   document.getElementById('sidebar-username').textContent=usuarioLogado.nome||'';
   await carregarDados();
   bpaAbrir();
@@ -327,7 +331,7 @@ async function fazerLogin(){
   document.getElementById('login-btn').textContent='Entrar';
 }
 function setErro(m){document.getElementById('login-erro').textContent=m;document.getElementById('login-btn').textContent='Entrar';}
-function fazerLogout(){if(!confirm('Sair?'))return;usuarioLogado=null;try{psiSair();}catch(e){}document.getElementById('login-screen').classList.remove('hidden');}
+function fazerLogout(){if(!confirm('Sair?'))return;usuarioLogado=null;document.documentElement.classList.remove('bpa-ok','sessao-salva');try{psiSair();}catch(e){}document.getElementById('login-screen').classList.remove('hidden');}
 function verificarSessao(){
   const s=localStorage.getItem('psi_sessao_docs')||localStorage.getItem('psi_sessao');
   if(s){try{usuarioLogado=JSON.parse(s);entrar();return;}catch(e){}}

@@ -325,7 +325,7 @@ async function mesmoTexto(a, b) {
 
 const TABELAS_APP = ['usuarios', 'dados_usuario', 'prontuarios', 'documentos_gerados', 'diario_avaliacao'];
 const DURACAO_SESSAO = 30 * 86400; // segundos
-const CAMPOS_ACESSO = ['acesso_docs', 'acesso_laudos', 'acesso_prontuario'];
+const CAMPOS_ACESSO = ['acesso_docs', 'acesso_laudos', 'acesso_prontuario', 'acesso_bpa'];
 const TABELA_MODULO = { documentos_gerados: 'acesso_docs', diario_avaliacao: 'acesso_laudos', prontuarios: 'acesso_prontuario' };
 
 const jsonResp = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
