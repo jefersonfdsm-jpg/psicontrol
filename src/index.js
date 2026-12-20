@@ -421,7 +421,14 @@ async function rotaLogin(request, env) {
   if ((await tentativas(env, login, false)) >= 8) return jsonResp({ error: 'Muitas tentativas erradas. Espere 15 minutos.' }, 429);
   const r = await sb(env, `usuarios?email=eq.${encodeURIComponent(login)}&select=id,nome,email,senha_hash,ativo`);
   if (!r.ok) return jsonResp({ error: 'Erro no banco' }, 502);
-  const [u] = await r.json();
+  let [u] = await r.json();
+  // login sem diferenca de maiusculas/minusculas ("michellea" acha "MichelleA");
+  // so busca assim se o login nao tiver curingas, e exige um unico resultado exato
+  if (!u && !/[\\%_*,()]/.test(login)) {
+    const r2 = await sb(env, `usuarios?email=ilike.${encodeURIComponent(login)}&select=id,nome,email,senha_hash,ativo`);
+    const achados = r2.ok ? (await r2.json()).filter(x => String(x.email).toLowerCase() === login.toLowerCase()) : [];
+    if (achados.length === 1) u = achados[0];
+  }
   const conf = u ? await conferirSenha(senha, u.senha_hash) : { ok: false };
   if (!u || !u.ativo || !conf.ok) {
     await tentativas(env, login, true);
