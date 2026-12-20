@@ -4,8 +4,12 @@
 <script src="/psi-api.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PsiControl">
 <meta name="theme-color" content="#EEF3F7">
 <title>CBCL 6-18 — PsiControl</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -648,7 +652,7 @@ async function confirmarPaciente(){
   if(pacNasc)document.getElementById('p1-nasc').value=pacNasc;
   renderParte1();
   showPage('parte1');
-  window.scrollTo(0,0);
+  cbclTopo();
 }
 
 // PARTE I
@@ -700,7 +704,7 @@ function irParaParte2(){
   document.getElementById('p2-pac-info').textContent=`${apAtual.parte1.nome} · ${apAtual.parte1.sexo==='M'?'Masculino':'Feminino'} · ${apAtual.parte1.idade||'?'} anos`;
   renderParte2();
   showPage('parte2');
-  window.scrollTo(0,0);
+  cbclTopo();
 }
 
 // PARTE II — 112 ITENS
@@ -934,6 +938,7 @@ function renderParte2(){
 
 function respCbcl(n,v){
   const key=isNaN(n)?n:parseInt(n);
+  const eraNova=apAtual.respostas[key]===undefined;
   apAtual.respostas[key]=v;
   // Mostra/oculta campo descrição
   const desc=document.getElementById('desc-'+n);
@@ -952,15 +957,35 @@ function respCbcl(n,v){
     const btn=el?.querySelectorAll('.cbcl-btn')[parseInt(val)];
     if(btn){btn.className=`cbcl-btn${v===parseInt(val)?' sel-'+val:''}`;}
   });
-  // Auto scroll para próximo
-  const proxItem=CBCL_ITENS.find(i=>apAtual.respostas[i.n]===undefined);
-  if(proxItem){
-    const proxEl=document.getElementById('ci-'+proxItem.n);
-    if(proxEl){
-      const rect=proxEl.getBoundingClientRect();
-      if(rect.top>window.innerHeight-80)setTimeout(()=>proxEl.scrollIntoView({behavior:'smooth',block:'center'}),80);
-    }
+  // Vai para o PROXIMO item sem resposta depois deste (so se ele estiver fora da tela).
+  // Trocar uma resposta ja dada nao mexe na pagina.
+  if(eraNova){
+    const i=CBCL_ITENS.findIndex(it=>String(it.n)===String(n));
+    const proxItem=CBCL_ITENS.slice(i+1).find(it=>apAtual.respostas[it.n]===undefined);
+    if(proxItem) cbclRolarAte(document.getElementById('ci-'+proxItem.n));
   }
+}
+
+// Rola so dentro da pagina (nunca a tela de fora, quando embutida no painel).
+function cbclScroller(){
+  const m=document.getElementById('main');
+  if(m && /(auto|scroll)/.test(getComputedStyle(m).overflowY) && m.scrollHeight>m.clientHeight+1) return m;
+  return document.scrollingElement||document.documentElement;
+}
+function cbclTopo(){
+  const m=document.getElementById('main'); if(m) m.scrollTop=0;
+  const d=document.scrollingElement||document.documentElement; if(d) d.scrollTop=0;
+}
+function cbclRolarAte(el){
+  if(!el) return;
+  const s=cbclScroller();
+  const doc=(s===document.scrollingElement||s===document.documentElement);
+  const topo=doc?0:s.getBoundingClientRect().top;
+  const alt=doc?window.innerHeight:s.clientHeight;
+  const r=el.getBoundingClientRect();
+  if(r.top>=topo+70 && r.bottom<=topo+alt-20) return;
+  const alvo=s.scrollTop+(r.top-topo)-Math.max(70,(alt-r.height)/2);
+  setTimeout(()=>s.scrollTo({top:Math.max(0,alvo),behavior:'smooth'}),60);
 }
 
 function finalizarCbcl(){

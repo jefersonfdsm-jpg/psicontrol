@@ -4,8 +4,12 @@
 <script src="/psi-api.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PsiControl">
 <meta name="theme-color" content="#080f0e">
 <title>Escalas de Rastreio — PsiControl</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -1291,6 +1295,44 @@ async function confirmarAplicacao(){
   else if(tipoAplicacaoAtual==='katz')abrirKatz();
 }
 
+// ── Rolagem das aplicacoes ─────────────────────────────────────────
+// Quem rola a pagina: #main (tela normal) ou o documento (embutido no painel).
+function escScroller(){
+  const m=document.getElementById('main');
+  if(m && /(auto|scroll)/.test(getComputedStyle(m).overflowY) && m.scrollHeight>m.clientHeight+1) return m;
+  return document.scrollingElement||document.documentElement;
+}
+function escTopo(){
+  const m=document.getElementById('main'); if(m) m.scrollTop=0;
+  const d=document.scrollingElement||document.documentElement; if(d) d.scrollTop=0;
+}
+// Redesenha sem deixar a pagina pular.
+function escManter(fn){
+  const s=escScroller(), y=s.scrollTop;
+  fn();
+  s.scrollTop=y;
+}
+// Rola so dentro da pagina (nunca a tela de fora) e so se o item nao estiver visivel.
+function escRolarAte(el){
+  if(!el) return;
+  const s=escScroller();
+  const doc=(s===document.scrollingElement||s===document.documentElement);
+  const topo=doc?0:s.getBoundingClientRect().top;
+  const alt=doc?window.innerHeight:s.clientHeight;
+  const r=el.getBoundingClientRect();
+  if(r.top>=topo+70 && r.bottom<=topo+alt-20) return;
+  const alvo=s.scrollTop+(r.top-topo)-Math.max(70,(alt-r.height)/2);
+  setTimeout(()=>s.scrollTo({top:Math.max(0,alvo),behavior:'smooth'}),60);
+}
+// Depois de responder: vai para a PROXIMA sem resposta depois da atual.
+// Se so trocou uma resposta, fica onde esta.
+function escAvancar(lista,atual,respondida,idDe,eraNova){
+  if(!eraNova) return;
+  const i=lista.indexOf(atual);
+  const prox=lista.slice(i+1).find(x=>!respondida(x));
+  if(prox!==undefined) escRolarAte(document.getElementById(idDe(prox)));
+}
+
 // M-CHAT-R
 const MCHAT=[
   {n:1,texto:'Se você apontar para algum objeto no quarto, o seu filho olha para este objeto? (Ex: apontar para um brinquedo ou animal)'},
@@ -1321,7 +1363,7 @@ function abrirMchat(){
   aplicacaoAtual.respostas={};
   renderMchatQuestoes();
   showPage('aplicacao-mchat');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderMchatQuestoes(){
   const resp=Object.keys(aplicacaoAtual.respostas).length;
@@ -1345,10 +1387,10 @@ function renderMchatQuestoes(){
   }).join('');
 }
 function respMchat(n,r){
+  const eraNova=aplicacaoAtual.respostas[n]===undefined;
   aplicacaoAtual.respostas[n]=r;
-  renderMchatQuestoes();
-  const prox=MCHAT.find(q=>aplicacaoAtual.respostas[q.n]===undefined);
-  if(prox){const el=document.getElementById('mq-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderMchatQuestoes);
+  escAvancar(MCHAT.map(q=>q.n),n,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'mq-'+c,eraNova);
 }
 function calcMchat(){
   let p=0;
@@ -1888,7 +1930,7 @@ function iniciarSeguimento(apId){
   document.getElementById('seg-pac-info').textContent=`${ap.pacienteNome} · Informante: ${ap.informante} · Itens para reaplicar: ${segItensFalha.join(', ')}`;
   renderSegQuestoes();
   showPage('seguimento');
-  window.scrollTo(0,0);
+  escTopo();
 }
 
 function renderSegQuestoes(){
@@ -1946,7 +1988,7 @@ function renderSegQuestoes(){
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${(node?.opcoes||[]).map((op,i)=>`
-          <button class="opcao-btn" style="text-align:left;padding:12px 16px;border-radius:8px;" onclick="respFluxoSeg(${n},'${op.proximo}','${i}','${op.texto.replace(/'/g,"\\'")}')">
+          <button class="opcao-btn" style="text-align:left;padding:12px 16px;border-radius:8px;" data-t="${escH(op.texto)}" onclick="respFluxoSeg(${n},'${op.proximo}','${i}',this.dataset.t)">
             ${op.texto}
           </button>`).join('')}
       </div>
@@ -1970,22 +2012,19 @@ function respFluxoSeg(n, proximo, opcaoIdx, opcaoTexto){
     estado.nodeAtual=proximo;
   }
 
-  renderSegQuestoes();
+  escManter(renderSegQuestoes);
 
-  // Se ainda tem itens não concluídos, scroll para o próximo
-  const prox=segItensFalha.find(x=>segRespostas[x]===undefined);
-  if(prox){
-    const el=document.getElementById('seg-q-'+prox);
-    if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),150);
+  // So quando este item termina: vai para o proximo item ainda nao concluido
+  if(proximo==='passou'||proximo==='falhou'){
+    escAvancar(segItensFalha,n,x=>segRespostas[x]!==undefined,x=>'seg-q-'+x,true);
   }
 }
 
 function reiniciarItemSeg(n){
   delete segRespostas[n];
   segFluxoEstado[n]={nodeAtual:SEG_FLUXO[n].inicio, historico:[]};
-  renderSegQuestoes();
-  const el=document.getElementById('seg-q-'+n);
-  if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);
+  escManter(renderSegQuestoes);
+  escRolarAte(document.getElementById('seg-q-'+n));
 }
 
 function respSeg(n,r){
@@ -2141,7 +2180,7 @@ function abrirSnap(){
   aplicacaoAtual.respostas={};
   renderSnapQuestoes();
   showPage('aplicacao-snap');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderSnapQuestoes(){
   const resp=Object.keys(aplicacaoAtual.respostas).length;
@@ -2162,10 +2201,10 @@ function renderSnapQuestoes(){
   document.getElementById('snap-questoes').innerHTML=html;
 }
 function respSnap(n,v){
+  const eraNova=aplicacaoAtual.respostas[n]===undefined;
   aplicacaoAtual.respostas[n]=v;
-  renderSnapQuestoes();
-  const prox=SNAP.find(q=>aplicacaoAtual.respostas[q.n]===undefined);
-  if(prox){const el=document.getElementById('sq-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderSnapQuestoes);
+  escAvancar(SNAP.map(q=>q.n),n,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'sq-'+c,eraNova);
 }
 function calcSnap(res){
   const c=n=>(res[n]||0)>=2?1:0;
@@ -2521,7 +2560,7 @@ function abrirPortage(){
   renderPortageFaixasAreas();
   renderPortageQuestoes();
   showPage('aplicacao-portage');
-  window.scrollTo(0,0);
+  escTopo();
 }
 
 function renderPortageQuestoes(){
@@ -2562,25 +2601,13 @@ function renderPortageQuestoes(){
 }
 
 function respPortage(key,r){
-  const scrollY=window.scrollY;
+  const eraNova=portageApAtual.respostas[key]===undefined;
   portageApAtual.respostas[key]=r;
-  renderPortageQuestoes();
-  // Só avança scroll se próximo item estiver fora da tela
-  const itens=PORTAGE_ITENS[portageAreaSel]?.[portageFaixaSel]||[];
-  const proxIdx=itens.findIndex((_,i)=>portageApAtual.respostas[`${portageAreaSel}-${portageFaixaSel}-${i}`]===undefined);
-  if(proxIdx>=0){
-    const el=document.getElementById('pq-'+proxIdx);
-    if(el){
-      const rect=el.getBoundingClientRect();
-      if(rect.top>window.innerHeight-80){
-        setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),80);
-      } else {
-        window.scrollTo(0,scrollY);
-      }
-    }
-  } else {
-    window.scrollTo(0,scrollY);
-  }
+  escManter(renderPortageQuestoes);
+  const itens=(PORTAGE_ITENS[portageAreaSel]?.[portageFaixaSel]||[]).map((_,i)=>i);
+  const pre=`${portageAreaSel}-${portageFaixaSel}-`;
+  const atual=key.startsWith(pre)?parseInt(key.slice(pre.length)):-1;
+  escAvancar(itens,atual,i=>portageApAtual.respostas[pre+i]!==undefined,i=>'pq-'+i,eraNova);
 }
 
 function finalizarPortage(){
@@ -3222,7 +3249,7 @@ function abrirIrdi(){
   renderIrdiFaixas();
   renderIrdiQuestoes();
   showPage('aplicacao-irdi');
-  window.scrollTo(0,0);
+  escTopo();
 }
 
 function renderIrdiFaixas(){
@@ -3259,11 +3286,12 @@ function renderIrdiQuestoes(){
 }
 
 function respIrdi(key,r){
+  const eraNova=irdiApAtual.respostas[key]===undefined;
   irdiApAtual.respostas[key]=r;
-  renderIrdiQuestoes();
-  const itens=IRDI_ITENS[irdiFaixaSel]||[];
-  const prox=itens.find(i=>irdiApAtual.respostas[`${irdiFaixaSel}-${i.n}`]===undefined);
-  if(prox){const el=document.getElementById('irdi-q-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderIrdiQuestoes);
+  const itens=(IRDI_ITENS[irdiFaixaSel]||[]).map(i=>i.n);
+  const atual=itens.find(n=>`${irdiFaixaSel}-${n}`===key);
+  escAvancar(itens,atual,n=>irdiApAtual.respostas[`${irdiFaixaSel}-${n}`]!==undefined,n=>'irdi-q-'+n,eraNova);
 }
 
 
@@ -3592,7 +3620,7 @@ function abrirGad7(){
   document.getElementById('gad7-dificuldade').value='';
   renderGad7Questoes();
   showPage('aplicacao-gad7');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderGad7Questoes(){
   const resp=Object.keys(aplicacaoAtual.respostas).length;
@@ -3609,10 +3637,10 @@ function renderGad7Questoes(){
   }).join('');
 }
 function respGad7(n,v){
+  const eraNova=aplicacaoAtual.respostas[n]===undefined;
   aplicacaoAtual.respostas[n]=v;
-  renderGad7Questoes();
-  const prox=GAD7.find(q=>aplicacaoAtual.respostas[q.n]===undefined);
-  if(prox){const el=document.getElementById('gq-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderGad7Questoes);
+  escAvancar(GAD7.map(q=>q.n),n,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'gq-'+c,eraNova);
 }
 function finalizarGad7(){
   const n=Object.keys(aplicacaoAtual.respostas).length;
@@ -3768,7 +3796,7 @@ function abrirDass21(){
   aplicacaoAtual.respostas={};
   renderDass21Questoes();
   showPage('aplicacao-dass21');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderDass21Questoes(){
   const resp=Object.keys(aplicacaoAtual.respostas).length;
@@ -3785,10 +3813,10 @@ function renderDass21Questoes(){
   }).join('');
 }
 function respDass21(n,v){
+  const eraNova=aplicacaoAtual.respostas[n]===undefined;
   aplicacaoAtual.respostas[n]=v;
-  renderDass21Questoes();
-  const prox=DASS21.find(q=>aplicacaoAtual.respostas[q.n]===undefined);
-  if(prox){const el=document.getElementById('dq-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderDass21Questoes);
+  escAvancar(DASS21.map(q=>q.n),n,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'dq-'+c,eraNova);
 }
 function finalizarDass21(){
   const n=Object.keys(aplicacaoAtual.respostas).length;
@@ -3932,7 +3960,7 @@ function abrirLawton(){
   aplicacaoAtual.respostas={};
   renderLawtonQuestoes();
   showPage('aplicacao-lawton');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderLawtonQuestoes(){
   const resp=Object.keys(aplicacaoAtual.respostas).length;
@@ -3949,10 +3977,10 @@ function renderLawtonQuestoes(){
   }).join('');
 }
 function respLawton(n,v){
+  const eraNova=aplicacaoAtual.respostas[n]===undefined;
   aplicacaoAtual.respostas[n]=v;
-  renderLawtonQuestoes();
-  const prox=LAWTON.find(q=>aplicacaoAtual.respostas[q.n]===undefined);
-  if(prox){const el=document.getElementById('lq-'+prox.n);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderLawtonQuestoes);
+  escAvancar(LAWTON.map(q=>q.n),n,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'lq-'+c,eraNova);
 }
 function finalizarLawton(){
   const n=Object.keys(aplicacaoAtual.respostas).length;
@@ -4361,13 +4389,13 @@ function abrirCdr(){
   cdrEtapa=0;
   renderCdrEtapa();
   showPage('aplicacao-cdr');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function cdrIrEtapa(i){
   if(i<0||i>=CDR_TOTAL_ETAPAS)return;
   cdrEtapa=i;
   renderCdrEtapa();
-  window.scrollTo(0,0);
+  escTopo();
 }
 function cdrProxima(){
   if(cdrEtapa>=CDR_TOTAL_ETAPAS-1){ finalizarCdr(); return; }
@@ -4443,7 +4471,7 @@ function cdrHtmlCampo(c){
       ${c.o.map(op=>{
         const txt=(typeof op==='string')?op:op.t;
         const val=(typeof op==='string')?op:op.t;
-        return`<div class="cdr-opcao ${v===val?'sel':''}" onclick="cdrSet('${c.id}',${JSON.stringify(val)})">
+        return`<div class="cdr-opcao ${v===val?'sel':''}" data-id="${c.id}" data-v="${escH(val)}" onclick="cdrSet(this.dataset.id,this.dataset.v)">
           <div class="cdr-desc">${txt}</div></div>`;
       }).join('')}
     </div></div>`;
@@ -4453,7 +4481,7 @@ function cdrSet(id,val){
   aplicacaoAtual.entrevista[id]=val;
   const campo=cdrAcharCampo(id);
   if(campo&&(campo.t==='texto'||campo.t==='area'))return;   // nao re-renderiza enquanto digita
-  if(antes!==val)renderCdrEtapa();
+  if(antes!==val)escManter(renderCdrEtapa);
 }
 function cdrAcharCampo(id){
   for(const f of CDR_FOLHAS){ const c=f.campos.find(x=>x.id===id); if(c)return c; }
@@ -4464,13 +4492,13 @@ function cdrSetReg(id,tent,item,on){
   if(!m[tent])m[tent]=[];
   m[tent][item]=on;
   aplicacaoAtual.entrevista[id]=m;
-  renderCdrEtapa();
+  escManter(renderCdrEtapa);
 }
 function cdrSetEvo(id,item,on){
   const m=aplicacaoAtual.entrevista[id]||[];
   m[item]=on;
   aplicacaoAtual.entrevista[id]=m;
-  renderCdrEtapa();
+  escManter(renderCdrEtapa);
 }
 function cdrValorNum(id){
   const v=aplicacaoAtual.entrevista[id];
@@ -4504,10 +4532,10 @@ function cdrHtmlPontuacao(){
     }).join('')}</div>`;
 }
 function respCdr(k,v){
+  const eraNova=aplicacaoAtual.respostas[k]===undefined;
   aplicacaoAtual.respostas[k]=v;
-  renderCdrEtapa();
-  const prox=CDR_DOMINIOS.find(d=>aplicacaoAtual.respostas[d.k]===undefined);
-  if(prox){const el=document.getElementById('cd-'+prox.k);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderCdrEtapa);
+  escAvancar(CDR_DOMINIOS.map(d=>d.k),k,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'cd-'+c,eraNova);
 }
 function finalizarCdr(){
   const falta=CDR_DOMINIOS.filter(d=>aplicacaoAtual.respostas[d.k]===undefined);
@@ -4701,7 +4729,7 @@ function abrirKatz(){
   aplicacaoAtual.respostas={};
   renderKatzFuncoes();
   showPage('aplicacao-katz');
-  window.scrollTo(0,0);
+  escTopo();
 }
 function renderKatzFuncoes(){
   const resp=KATZ.filter(f=>aplicacaoAtual.respostas[f.k]!==undefined).length;
@@ -4724,10 +4752,10 @@ function renderKatzFuncoes(){
   }).join('');
 }
 function respKatz(k,i){
+  const eraNova=aplicacaoAtual.respostas[k]===undefined;
   aplicacaoAtual.respostas[k]=i;
-  renderKatzFuncoes();
-  const prox=KATZ.find(f=>aplicacaoAtual.respostas[f.k]===undefined);
-  if(prox){const el=document.getElementById('kz-'+prox.k);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),100);}
+  escManter(renderKatzFuncoes);
+  escAvancar(KATZ.map(f=>f.k),k,c=>aplicacaoAtual.respostas[c]!==undefined,c=>'kz-'+c,eraNova);
 }
 function finalizarKatz(){
   const falta=KATZ.filter(f=>aplicacaoAtual.respostas[f.k]===undefined);

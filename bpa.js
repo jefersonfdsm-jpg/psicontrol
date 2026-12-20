@@ -257,7 +257,14 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
 .sx{font-size:12pt;margin-top:1px;white-space:nowrap}.sx .p{font-size:7pt}.sx b{font-family:'Times New Roman',Times,serif;font-size:12pt}
 .gap{height:12.5pt}.gap2{height:11pt}
 .rs{font-weight:bold;color:#333;font-size:7pt}.rb{color:#555;font-size:6.5pt}.rd{font-size:7pt}
-</style></head><body>${folhas}</body></html>`;
+</style></head><body>${folhas}<script>
+(function(){ /* celular: a folha cabe na largura da tela (so na tela; na impressao fica 100%) */
+  function ajustar(){ var f=document.querySelector('.folha'); if(!f) return; document.body.style.zoom='';
+    var z=Math.min(1,(window.innerWidth-8)/f.offsetWidth); if(z<1) document.body.style.zoom=z; }
+  window.addEventListener('resize',ajustar); window.addEventListener('beforeprint',function(){document.body.style.zoom='';});
+  window.addEventListener('afterprint',ajustar); ajustar();
+})();
+<\/script></body></html>`;
   }
 
   // ---------- utilidades para a tela ----------

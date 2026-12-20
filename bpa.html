@@ -2,11 +2,15 @@
 <html lang="pt-BR">
 <head>
 <script src="/psi-api.js"></script>
-<script src="/bpa.js?v=3"></script>
+<script src="/bpa.js?v=4"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PsiControl">
 <meta name="theme-color" content="#080f0e">
 <title>BPA-I (SUS) — PsiControl</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -345,6 +349,9 @@ function imprimirDocModal(){const f=document.getElementById('doc-modal-iframe');
 function fecharDocModal(){document.getElementById('doc-modal').classList.remove('open');document.getElementById('doc-modal-iframe').srcdoc='';}
 
 verificarSessao();
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('/sw.js').catch(()=>{}); }); }
 </script>
 </body>
 </html>

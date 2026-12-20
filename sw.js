@@ -1,4 +1,4 @@
-const CACHE = 'psicontrol-v15';
+const CACHE = 'psicontrol-v16';
 const ASSETS = ['/'];
 
 self.addEventListener('install', e => {
