@@ -297,9 +297,6 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
   const $ = (id) => document.getElementById(id);
   const h = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const aviso = (m) => (typeof showToast === 'function' ? showToast(m) : alert(m));
-  const pacientesPsi = () => ((typeof psiState !== 'undefined' && psiState && psiState.pacientes) || []);
-  const clinicasPsi = () => ((typeof psiState !== 'undefined' && psiState && psiState.clinicas) || []);
-  const ativo = (p) => !p.status || p.status === 'ativo';
   const CFG_CAMPOS = ['estabelecimento', 'cnes', 'cnsProf', 'cbo', 'equipe', 'nomeProf'];
 
   function carregarModelo() {
@@ -339,28 +336,25 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
   function status(t, erro) { const el = $('bpa-salvo'); if (el) { el.textContent = t; el.style.color = erro ? 'var(--danger)' : 'var(--text3)'; } }
   G.addEventListener('beforeunload', (e) => { if (timerSalvar) { salvarAgora(); e.preventDefault(); e.returnValue = ''; } });
 
-  // registros que aparecem na lista (e entram no BPA quando marcados)
-  function sincronizar() {
-    const cfg = dados.config;
-    const pacs = pacientesPsi();
-    pacs.filter((p) => ativo(p) && (!cfg.clinicaId || p.clinicaId === cfg.clinicaId)).forEach((p) => {
-      const ch = 'p:' + p.id;
-      if (!dados.registros[ch]) {
-        dados.registros[ch] = { pacienteId: p.id, nome: (p.nome || '').toLocaleUpperCase('pt-BR'), nasc: nascBR(p.nasc), procedimento: PROCEDIMENTO_PADRAO, incluir: true };
-      }
-      if (!dados.ordem.includes(ch)) dados.ordem.push(ch);
-    });
-  }
-  function visiveis() {
-    const cfg = dados.config, porId = {};
-    pacientesPsi().forEach((p) => { porId[p.id] = p; });
-    return dados.ordem.filter((ch) => {
+  // A lista do BPA é só dele: pacientes importados do Word ou cadastrados aqui.
+  // Não tem ligação com os pacientes do PsiControl.
+  function visiveis() { return dados.ordem.filter((ch) => dados.registros[ch]); }
+  // versão anterior (20/12/2026) puxava os pacientes ativos da clínica do PsiControl:
+  // tira os que entraram só por isso e desliga os que foram importados ou editados
+  function desligarDoPsiControl() {
+    const SO_AUTO = new Set(['pacienteId', 'nome', 'nasc', 'procedimento', 'incluir']);
+    let mudou = false;
+    Object.keys(dados.registros).forEach((ch) => {
       const r = dados.registros[ch];
-      if (!r) return false;
-      if (!r.pacienteId) return true; // avulso
-      const p = porId[r.pacienteId];
-      return p && ativo(p) && (!cfg.clinicaId || p.clinicaId === cfg.clinicaId);
+      if (!r.pacienteId) return;
+      mudou = true;
+      const soAuto = Object.keys(r).every((k) => SO_AUTO.has(k) || !r[k]);
+      if (soAuto) { delete dados.registros[ch]; return; }
+      delete r.pacienteId;
     });
+    if ('clinicaId' in dados.config) { delete dados.config.clinicaId; mudou = true; }
+    dados.ordem = dados.ordem.filter((ch, i, a) => dados.registros[ch] && a.indexOf(ch) === i);
+    return mudou;
   }
   function selecionados() { return visiveis().map((ch) => dados.registros[ch]).filter((r) => r.incluir !== false); }
   function faltando(r) {
@@ -388,16 +382,13 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
     dados.ordem = dados.ordem || [];
     const cfg = dados.config;
     if (!cfg.nomeProf && typeof perfilProfissional !== 'undefined' && perfilProfissional && perfilProfissional.nome) cfg.nomeProf = perfilProfissional.nome.toLocaleUpperCase('pt-BR');
-    // clínicas
-    const sel = $('bpa-clinica');
-    sel.innerHTML = '<option value="">Todas as clínicas</option>' + clinicasPsi().map((c) => `<option value="${h(c.id)}">${h(c.nome)}</option>`).join('');
-    sel.value = cfg.clinicaId || '';
     CFG_CAMPOS.forEach((k) => { $('bpa-cfg-' + k).value = cfg[k] || ''; });
     const mes = $('bpa-mes');
     if (!mes.value) { const d = new Date(); mes.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
-    sincronizar();
+    const mudou = desligarDoPsiControl();
     desenhar();
     status('');
+    if (mudou) salvarAgora();
   }
 
   function desenhar() {
@@ -408,7 +399,7 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
     const sel = chs.filter((ch) => dados.registros[ch].incluir !== false).length;
     $('bpa-resumo').textContent = `${sel} de ${chs.length} paciente(s) marcados → ${Math.max(1, Math.ceil(sel / POR_FOLHA))} folha(s)`;
     if (!chs.length) {
-      lista.innerHTML = '<p style="color:var(--text3);font-size:.88rem;line-height:1.6;">Nenhum paciente ativo nesta clínica. Escolha outra clínica, importe um BPA do Word ou adicione um paciente avulso.</p>';
+      lista.innerHTML = '<p style="color:var(--text3);font-size:.88rem;line-height:1.6;">Nenhum paciente no BPA ainda. Importe um BPA do Word ou clique em <strong>+ Novo paciente</strong>.</p>';
       return;
     }
     lista.innerHTML = chs.map((ch, i) => {
@@ -423,12 +414,11 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
 <summary>
   <input type="checkbox" class="bpa-incluir" data-ch="${h(ch)}" ${r.incluir === false ? '' : 'checked'} title="Incluir no BPA deste mês" onclick="event.stopPropagation()">
   <span class="bpa-nome">${h(r.nome || '(sem nome)')}</span>
-  ${r.pacienteId ? '' : '<span class="bpa-tag">avulso</span>'}
   ${falta.length ? `<span class="bpa-falta">falta: ${h(falta.join(', '))}</span>` : '<span class="bpa-ok">completo</span>'}
   <span class="bpa-acoes">
     <button type="button" class="btn btn-outline btn-sm" data-mover="-1" data-ch="${h(ch)}" ${i === 0 ? 'disabled' : ''} title="Subir">↑</button>
     <button type="button" class="btn btn-outline btn-sm" data-mover="1" data-ch="${h(ch)}" ${i === chs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
-    ${r.pacienteId ? '' : `<button type="button" class="btn btn-outline btn-sm" data-remover="${h(ch)}" title="Remover">✕</button>`}
+    <button type="button" class="btn btn-outline btn-sm" data-remover="${h(ch)}" title="Remover do BPA">✕</button>
   </span>
 </summary>
 <div class="bpa-campos">
@@ -490,7 +480,6 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
       e.target.value = dados.config[k];
       salvarDepois();
     }));
-    $('bpa-clinica').addEventListener('change', (e) => { if (!dados) return; dados.config.clinicaId = e.target.value; sincronizar(); desenhar(); salvarDepois(); });
     $('bpa-busca').addEventListener('input', desenhar);
     $('bpa-arquivo').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importar(f); });
   }
@@ -498,7 +487,7 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
   function novaChave() { return 'a:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function adicionarAvulso() {
     if (!dados) return;
-    const nome = prompt('Nome do paciente:');
+    const nome = prompt('Nome do novo paciente do BPA:');
     if (!nome || !nome.trim()) return;
     const ch = novaChave();
     dados.registros[ch] = { nome: nome.toLocaleUpperCase('pt-BR').trim(), procedimento: PROCEDIMENTO_PADRAO, incluir: true };
@@ -517,40 +506,23 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
       r = lerBpaXml(await lerZip(await arquivo.arrayBuffer()));
     } catch (e) { aviso('⚠️ Não consegui ler esse arquivo: ' + e.message); return; }
     if (!r.pacientes.length) { aviso('⚠️ Não encontrei pacientes nesse arquivo. Ele é um BPA-I?'); return; }
-    if (!confirm(`Encontrei ${r.pacientes.length} paciente(s) em ${r.folhas} folha(s).\n\nImportar? Quem já está na lista com o mesmo nome terá os dados atualizados pelos do arquivo.`)) return;
-    const pacs = pacientesPsi();
+    if (!confirm(`Encontrei ${r.pacientes.length} paciente(s) em ${r.folhas} folha(s).\n\nImportar para o BPA? Quem já está na lista do BPA com o mesmo nome terá os dados atualizados pelos do arquivo.`)) return;
     const cfg = dados.config;
     CFG_CAMPOS.forEach((k) => { if (r.config[k]) cfg[k] = r.config[k]; });
     const importados = [];
-    let ligados = 0;
-    const clinicasDosLigados = {};
+    let atualizados = 0;
     r.pacientes.forEach((p) => {
-      const cand = pacs.filter((x) => mesmoNome(x.nome, p.nome));
-      let ch;
-      if (cand.length === 1) {
-        ch = 'p:' + cand[0].id; ligados++;
-        clinicasDosLigados[cand[0].clinicaId || ''] = (clinicasDosLigados[cand[0].clinicaId || ''] || 0) + 1;
-      } else {
-        ch = Object.keys(dados.registros).find((k) => !dados.registros[k].pacienteId && mesmoNome(dados.registros[k].nome, p.nome)) || novaChave();
-      }
-      const antes = dados.registros[ch] || {};
-      dados.registros[ch] = { ...antes, ...p, pacienteId: ch.startsWith('p:') ? ch.slice(2) : undefined, incluir: true };
-      if (!dados.registros[ch].pacienteId) delete dados.registros[ch].pacienteId;
-      if (!importados.includes(ch)) importados.push(ch);
+      // mesmo paciente já cadastrado no BPA (nome igual ou abreviado): atualiza; senão, cria
+      let ch = Object.keys(dados.registros).find((k) => !importados.includes(k) && mesmoNome(dados.registros[k].nome, p.nome));
+      if (ch) atualizados++; else ch = novaChave();
+      dados.registros[ch] = { ...(dados.registros[ch] || {}), ...p, incluir: true };
+      importados.push(ch);
     });
-    // se ainda não tinha clínica escolhida, usa a da maioria dos pacientes reconhecidos
-    if (!cfg.clinicaId) {
-      const mais = Object.entries(clinicasDosLigados).sort((a, b) => b[1] - a[1])[0];
-      if (mais && mais[0]) cfg.clinicaId = mais[0];
-    }
     dados.ordem = [...importados, ...dados.ordem.filter((x) => !importados.includes(x))];
-    sincronizar();
-    $('bpa-clinica').value = cfg.clinicaId || '';
     CFG_CAMPOS.forEach((k) => { $('bpa-cfg-' + k).value = cfg[k] || ''; });
     desenhar();
     await salvarAgora();
-    const escondidos = importados.filter((ch) => !visiveis().includes(ch)).length;
-    aviso(`✅ ${importados.length} importados (${ligados} ligados a pacientes do PsiControl)` + (escondidos ? ` · ${escondidos} não aparecem: inativos ou de outra clínica` : ''));
+    aviso(`✅ ${importados.length} paciente(s) importado(s)` + (atualizados ? ` (${atualizados} já estavam no BPA e foram atualizados)` : ''));
   }
 
   function configGeracao() {

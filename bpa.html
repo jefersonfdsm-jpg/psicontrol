@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <script src="/psi-api.js"></script>
-<script src="/bpa.js?v=1"></script>
+<script src="/bpa.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -234,9 +234,8 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
         <div class="field"><label>CBO</label><input type="text" id="bpa-cfg-cbo" placeholder="Ex: 2515-10"></div>
         <div class="field"><label>Equipe</label><input type="text" id="bpa-cfg-equipe" style="text-transform:uppercase"></div>
       </div>
-      <div class="field-row cols-2">
+      <div class="field-row">
         <div class="field"><label>Nome do profissional</label><input type="text" id="bpa-cfg-nomeProf" style="text-transform:uppercase"></div>
-        <div class="field"><label>Pacientes da clínica</label><select id="bpa-clinica"></select></div>
       </div>
     </div>
     <div class="form-section">
@@ -245,12 +244,12 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="bpaMarcarTodos(true)">Marcar todos</button>
           <button class="btn btn-outline btn-sm" onclick="bpaMarcarTodos(false)">Desmarcar todos</button>
-          <button class="btn btn-outline btn-sm" onclick="bpaAvulso()">+ Paciente avulso</button>
+          <button class="btn btn-outline btn-sm" onclick="bpaAvulso()">+ Novo paciente</button>
         </div>
       </div>
       <div class="field" style="margin-bottom:12px;"><input type="search" id="bpa-busca" placeholder="Buscar paciente pelo nome..."></div>
       <div id="bpa-lista"></div>
-      <p style="font-size:.78rem;color:var(--text3);margin-top:12px;line-height:1.6;">Entram os pacientes <strong>ativos</strong> da clínica escolhida (e os avulsos). Desmarque quem não deve sair neste mês. Clique no nome para ver e editar os dados. Tudo o que você digita fica salvo na nuvem e volta preenchido no mês seguinte. <span id="bpa-salvo"></span></p>
+      <p style="font-size:.78rem;color:var(--text3);margin-top:12px;line-height:1.6;">A lista do BPA é separada dos pacientes do PsiControl: entram só os importados do Word ou cadastrados aqui em <strong>+ Novo paciente</strong>. Desmarque quem não deve sair neste mês. Clique no nome para ver e editar os dados. Tudo o que você digita fica salvo na nuvem e volta preenchido no mês seguinte. <span id="bpa-salvo"></span></p>
     </div>
   </div>
 </div>
@@ -275,7 +274,7 @@ async function sbFetch(path,opts={}){
   if(!r.ok) throw new Error(t||`HTTP ${r.status}`);
   return t?JSON.parse(t):null;
 }
-let usuarioLogado=null,psiState={pacientes:[],clinicas:[]};
+let usuarioLogado=null;
 let perfilProfissional={nome:''};
 
 // o BPA usa a mesma liberacao do modulo Documentos
@@ -290,8 +289,6 @@ async function carregarDados(){
   try{
     const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
     const d=rows&&rows[0]&&rows[0].dados||{};
-    psiState.pacientes=d.pacientes||[];
-    psiState.clinicas=d.clinicas||[];
     if(d.perfil_profissional) perfilProfissional=d.perfil_profissional;
   }catch(e){console.error(e);}
 }
