@@ -1003,6 +1003,9 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
     <div class="nav-item" onclick="showPage('testes')">
       <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-4m-6 0h6"/></svg></span> Testes
     </div>
+    <div class="nav-item" id="nav-mod-bpa" onclick="abrirModulo('bpa')">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg></span> BPA-I (SUS)
+    </div>
   </div>
   <div class="sidebar-bottom">
     <button class="sb-btn sb-btn-save" onclick="saveAll()">
@@ -2611,6 +2614,7 @@ const MODULOS = {
   prontuario: ['prontuario.html','Prontuário'],
   escalas:    ['escalas.html','Escalas'],
   documentos: ['documentos.html','Documentos'],
+  bpa:        ['bpa.html','BPA-I (SUS)'],
   laudos:     ['laudos.html','Avaliação neuropsicológica'],
 };
 let moduloAberto = null;
@@ -3707,7 +3711,7 @@ async function aplicarAcessoLaudos() {
   if (!usuarioLogado) return;
   const MODS = {
     acesso_laudos:     ['card-laudos', 'nav-laudos'],
-    acesso_docs:       ['card-documentos', 'nav-mod-documentos'],
+    acesso_docs:       ['card-documentos', 'nav-mod-documentos', 'nav-mod-bpa'],
     acesso_prontuario: ['card-prontuario', 'nav-mod-prontuario'],
   };
   const mostrar = (campo, v) => MODS[campo].map(id => document.getElementById(id)).filter(Boolean)

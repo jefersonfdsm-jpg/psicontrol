@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script src="/psi-api.js"></script>
+<script src="/bpa.js?v=1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080f0e">
+<title>BPA-I (SUS) — PsiControl</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF3F7;--surface:#FFFFFF;--surface2:#F2F7FA;--border:#D2DFE8;--accent:#2E6E97;--accent2:#17405C;--accent3:#A9711A;--danger:#B3261E;--success:#2E6E97;--text:#17405C;--text2:#4A6B82;--text3:#5F7D93;--radius:12px;--sidebar:260px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;}
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;}
+#login-screen.hidden{display:none;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 36px;width:380px;max-width:92vw;text-align:center;box-shadow:0 24px 60px rgba(23,64,92,0.14);}
+.login-psi{font-family:'DM Serif Display',serif;font-size:3.5rem;color:var(--accent);margin-bottom:6px;}
+.login-box h1{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--accent);margin-bottom:4px;}
+.login-box .sub{font-size:.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;margin-bottom:28px;}
+.login-field{text-align:left;margin-bottom:14px;}
+.login-field label{display:block;font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.login-field input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:inherit;font-size:.95rem;outline:none;transition:.2s;}
+.login-field input:focus{border-color:var(--accent);}
+.login-btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:1rem;font-weight:600;cursor:pointer;transition:.2s;margin-top:8px;}
+.login-btn:hover{background:#245A7C;}
+.login-error{color:var(--danger);font-size:.82rem;margin-top:10px;min-height:18px;}
+.back-link{font-size:.78rem;color:var(--text3);margin-top:16px;cursor:pointer;text-decoration:underline;}
+#sidebar{width:var(--sidebar);height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;z-index:100;}
+.logo{padding:22px 20px 14px;border-bottom:1px solid var(--border);}
+.logo h1{font-family:'DM Serif Display',serif;font-size:1.3rem;color:var(--accent);}
+.logo span{font-size:.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;}
+.logo .user-name{font-size:.8rem;color:var(--text2);margin-top:4px;}
+.nav-section{padding:12px 12px 4px;font-size:.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 8px;border-radius:8px;cursor:pointer;font-size:.87rem;color:var(--text2);transition:.2s;border:1px solid transparent;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(46,110,151,.18);color:var(--accent);border-color:rgba(46,110,151,.35);}
+.nav-item .icon{width:20px;text-align:center;flex-shrink:0;}
+.sidebar-bottom{margin-top:auto;padding:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+.sb-btn{width:100%;padding:8px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:500;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid;}
+.sb-btn-back{background:rgba(46,110,151,.15);border-color:rgba(46,110,151,.3);color:var(--accent);}
+.sb-btn-sair{background:rgba(179,38,30,.08);border-color:rgba(179,38,30,.2);color:var(--danger);}
+#main{margin-left:var(--sidebar);flex:1;height:100vh;overflow-y:auto;overflow-x:hidden;padding:28px 32px;}
+.page{display:none;animation:fadeUp .3s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+.page-header h2{font-family:'DM Serif Display',serif;font-size:1.8rem;}
+.page-header p{color:var(--text2);font-size:.88rem;margin-top:2px;}
+.btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:500;transition:.2s;display:inline-flex;align-items:center;gap:7px;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:#245A7C;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-sm{padding:5px 12px;font-size:.78rem;}
+.doc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px;cursor:pointer;transition:.25s;}
+.doc-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 24px rgba(23,64,92,0.10);}
+.doc-card h3{font-family:'DM Serif Display',serif;font-size:1.2rem;margin-bottom:6px;}
+.doc-card p{font-size:.83rem;color:var(--text2);line-height:1.5;}
+.form-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+.form-section h4{font-family:'DM Serif Display',serif;font-size:1rem;margin-bottom:14px;color:var(--accent2);}
+.field-row{display:grid;gap:14px;margin-bottom:14px;}
+.field-row.cols-2{grid-template-columns:1fr 1fr;}
+.field-row.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.field label{display:block;font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:inherit;font-size:.88rem;transition:.2s;outline:none;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text3);margin-bottom:14px;}
+.breadcrumb .crumb{cursor:pointer;}
+.breadcrumb .crumb:hover{color:var(--accent);}
+.hist-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.hist-item:hover{border-color:var(--accent);}
+.hist-badge{font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;}
+.hist-badge.declaracao{background:rgba(46,110,151,.15);color:var(--accent);}
+.hist-badge.encaminhamento{background:rgba(46,110,151,.15);color:var(--accent2);}
+.hist-actions{display:flex;gap:6px;flex-shrink:0;}
+.bpa-pac{background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;}
+.bpa-pac.fora{opacity:.55;}
+.bpa-pac summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;flex-wrap:wrap;}
+.bpa-pac summary::-webkit-details-marker{display:none;}
+.bpa-pac summary input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;}
+.bpa-nome{font-weight:600;font-size:.88rem;flex:1;min-width:180px;}
+.bpa-tag{font-size:.68rem;padding:2px 8px;border-radius:20px;background:rgba(169,113,26,.15);color:var(--accent3);text-transform:uppercase;letter-spacing:.5px;}
+.bpa-falta{font-size:.72rem;color:var(--accent3);}
+.bpa-ok{font-size:.72rem;color:var(--accent);}
+.bpa-acoes{display:flex;gap:4px;margin-left:auto;}
+.bpa-acoes .btn{padding:3px 9px;}
+.bpa-campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;padding:4px 12px 14px;}
+.bpa-campos .bpa-largo{grid-column:span 2;}
+.bpa-campos .field label{font-size:.64rem;margin-bottom:4px;}
+.bpa-campos .field input,.bpa-campos .field select{padding:7px 10px;font-size:.84rem;background:var(--surface);}
+.btn:disabled{opacity:.4;cursor:default;}
+@media(max-width:768px){.bpa-campos{grid-template-columns:1fr 1fr;}.bpa-campos .bpa-largo{grid-column:span 2;}}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:.85rem;color:var(--text);z-index:9999;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;}
+.doc-modal-overlay{display:none;position:fixed;inset:0;background:rgba(23,64,92,0.18);z-index:9998;flex-direction:column;}
+.doc-modal-overlay.open{display:flex;}
+.doc-modal-bar{background:#17405C;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;}
+.doc-modal-bar span{color:var(--accent);font-size:.85rem;font-weight:600;}
+.doc-modal-actions{display:flex;gap:8px;}
+.doc-modal-iframe{flex:1;width:100%;border:none;background:#fff;}
+#toast.show{opacity:1;transform:translateY(0);}
+#mobile-topbar{display:none;position:fixed;top:0;left:0;right:0;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--surface);border-bottom:1px solid var(--border);z-index:200;align-items:center;padding-left:16px;padding-right:16px;gap:12px;}
+#hamburger{background:none;border:none;color:var(--text);cursor:pointer;font-size:1.6rem;padding:8px;min-width:44px;min-height:44px;}
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(23,64,92,0.18);z-index:99;}
+#sidebar-overlay.open{display:block;}
+@media(max-width:768px){
+  body{overflow:auto;}
+  #mobile-topbar{display:flex;}
+  #sidebar{transform:translateX(-100%);transition:transform .3s;width:280px;}
+  #sidebar.open{transform:translateX(0);}
+  #main{margin-left:0!important;padding-top:calc(70px + env(safe-area-inset-top));padding-bottom:24px;padding-left:16px;padding-right:16px;height:100vh;overflow-y:auto;}
+  .field-row.cols-2,.field-row.cols-3{grid-template-columns:1fr;}
+  .page-header{flex-direction:column;align-items:flex-start;gap:10px;}
+  .page-header div{flex-wrap:wrap;gap:6px;}
+  .doc-card{flex-direction:column;align-items:flex-start;gap:10px;}
+  .doc-card .doc-actions{width:100%;justify-content:flex-end;}
+  .btn{min-height:40px;}
+  .modal{padding:18px 14px;width:96vw;}
+}
+@media(max-width:420px){
+  .field-row{grid-template-columns:1fr;}
+  select,input{font-size:.92rem;}
+}
+
+  /* ===== modo embutido: quando o módulo abre dentro do PsiControl ===== */
+  html.embed body{ height:auto !important; min-height:0 !important; overflow:auto !important; display:block !important; }
+  html.embed #sidebar{ display:none !important; }
+  html.embed #main{ margin-left:0 !important; height:auto !important; padding:22px 26px !important; }
+  html.embed #app{ padding:0 !important; }
+  html.embed #sidebar-overlay,
+  html.embed .menu-toggle,
+  html.embed #menu-toggle,
+  html.embed #watermark{ display:none !important; }
+
+  /* a tela de login nem chega a ser pintada quando ja existe sessao salva */
+  html.sessao-salva #login-screen{ display:none !important; }
+
+  /* iOS: 100vh inclui a barra do navegador e corta o rodape; dvh usa a altura visivel */
+  @supports (height: 100dvh) {
+    body { height: 100dvh; }
+    #main { height: 100dvh; }
+    #mod-frame { height: calc(100dvh - 140px); }
+  }
+</style>
+</head>
+<body>
+<script>
+/* primeira coisa da pagina: se ha sessao salva, o login nao pinta */
+try{ if(localStorage.getItem('psi_sessao')) document.documentElement.classList.add('sessao-salva'); }catch(e){}
+</script>
+
+<script>
+(function(){
+  try{
+    if(new URLSearchParams(location.search).get('embed') !== '1') return;
+    document.documentElement.classList.add('embed');
+    document.addEventListener('DOMContentLoaded', function(){
+      document.querySelectorAll('[onclick]').forEach(function(el){
+        var a = el.getAttribute('onclick') || '';
+        if(a.indexOf('index.html') >= 0) el.style.display = 'none';
+      });
+    });
+  }catch(e){}
+})();
+</script>
+
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-psi">Ψ</div>
+    <h1>PsiControl</h1>
+    <div class="sub">BPA-I (SUS)</div>
+    <div class="login-field"><label>Email / Usuário</label><input type="text" id="login-email" placeholder="Seu login" onkeydown="if(event.key==='Enter')document.getElementById('login-senha').focus()"></div>
+    <div class="login-field"><label>Senha</label><input type="password" id="login-senha" placeholder="Sua senha" onkeydown="if(event.key==='Enter')fazerLogin()"></div>
+    <button class="login-btn" id="login-btn" onclick="fazerLogin()">Entrar</button>
+    <div class="login-error" id="login-erro"></div>
+    <div class="back-link" onclick="window.location.href='index.html'">← Voltar ao PsiControl</div>
+  </div>
+</div>
+<script>
+try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-screen').classList.add('hidden'); }catch(e){}
+</script>
+
+<div id="mobile-topbar">
+  <button id="hamburger" onclick="toggleSidebar()">☰</button>
+  <span style="font-family:'DM Serif Display',serif;color:var(--accent);font-size:1rem;">BPA-I (SUS)</span>
+</div>
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<div id="sidebar">
+  <div class="logo">
+    <h1>BPA-I</h1>
+    <span>SUS</span>
+    <div class="user-name" id="sidebar-username"></div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding-bottom:8px;">
+    <div class="nav-section">Outros</div>
+    <div class="nav-item active">
+      <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg></span> BPA-I (SUS)
+    </div>
+  </div>
+  <div class="sidebar-bottom">
+    <button class="sb-btn sb-btn-back" onclick="window.location.href='index.html'">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Ir ao PsiControl
+    </button>
+    <button class="sb-btn sb-btn-sair" onclick="fazerLogout()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sair
+    </button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="page-bpa" class="page active">
+    <div class="page-header">
+      <div><h2>BPA-I (SUS)</h2><p>Boletim de Produção Ambulatorial — Dados Individualizados</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="document.getElementById('bpa-arquivo').click()">⬆️ Importar do Word</button>
+        <button class="btn btn-primary" onclick="bpaGerarWord()">📄 Gerar Word</button>
+        <button class="btn btn-primary" onclick="bpaGerarPDF()">🖨️ Gerar PDF</button>
+        <input type="file" id="bpa-arquivo" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
+      </div>
+    </div>
+    <div class="form-section">
+      <h4>Dados da folha</h4>
+      <div class="field-row cols-3">
+        <div class="field"><label>Nome do estabelecimento de saúde</label><input type="text" id="bpa-cfg-estabelecimento" style="text-transform:uppercase" placeholder="Ex: CER"></div>
+        <div class="field"><label>CNES</label><input type="text" id="bpa-cfg-cnes" inputmode="numeric"></div>
+        <div class="field"><label>Mês/ano do atendimento</label><input type="month" id="bpa-mes"></div>
+      </div>
+      <div class="field-row cols-3">
+        <div class="field"><label>Cartão Nacional de Saúde (CNS) do profissional</label><input type="text" id="bpa-cfg-cnsProf"></div>
+        <div class="field"><label>CBO</label><input type="text" id="bpa-cfg-cbo" placeholder="Ex: 2515-10"></div>
+        <div class="field"><label>Equipe</label><input type="text" id="bpa-cfg-equipe" style="text-transform:uppercase"></div>
+      </div>
+      <div class="field-row cols-2">
+        <div class="field"><label>Nome do profissional</label><input type="text" id="bpa-cfg-nomeProf" style="text-transform:uppercase"></div>
+        <div class="field"><label>Pacientes da clínica</label><select id="bpa-clinica"></select></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <h4 style="margin:0;">Pacientes <span id="bpa-resumo" style="font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--text3);font-weight:400;margin-left:6px;"></span></h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="bpaMarcarTodos(true)">Marcar todos</button>
+          <button class="btn btn-outline btn-sm" onclick="bpaMarcarTodos(false)">Desmarcar todos</button>
+          <button class="btn btn-outline btn-sm" onclick="bpaAvulso()">+ Paciente avulso</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;"><input type="search" id="bpa-busca" placeholder="Buscar paciente pelo nome..."></div>
+      <div id="bpa-lista"></div>
+      <p style="font-size:.78rem;color:var(--text3);margin-top:12px;line-height:1.6;">Entram os pacientes <strong>ativos</strong> da clínica escolhida (e os avulsos). Desmarque quem não deve sair neste mês. Clique no nome para ver e editar os dados. Tudo o que você digita fica salvo na nuvem e volta preenchido no mês seguinte. <span id="bpa-salvo"></span></p>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="doc-modal" class="doc-modal-overlay">
+  <div class="doc-modal-bar">
+    <span>📄 BPA-I</span>
+    <div class="doc-modal-actions">
+      <button class="btn btn-primary btn-sm" onclick="imprimirDocModal()">🖨️ Imprimir / Salvar PDF</button>
+      <button class="btn btn-outline btn-sm" onclick="fecharDocModal()">✕ Fechar</button>
+    </div>
+  </div>
+  <iframe id="doc-modal-iframe" class="doc-modal-iframe"></iframe>
+</div>
+
+<script>
+async function sbFetch(path,opts={}){
+  const r=await psiDb(path,opts);
+  const t=await r.text();
+  if(!r.ok) throw new Error(t||`HTTP ${r.status}`);
+  return t?JSON.parse(t):null;
+}
+let usuarioLogado=null,psiState={pacientes:[],clinicas:[]};
+let perfilProfissional={nome:''};
+
+// o BPA usa a mesma liberacao do modulo Documentos
+async function temAcesso(){
+  if(usuarioLogado.isAdmin||usuarioLogado.email==='admin') return true;
+  try{
+    const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    return !!(rows&&rows[0]&&rows[0].dados&&rows[0].dados.acesso_docs);
+  }catch(e){ return false; }
+}
+async function carregarDados(){
+  try{
+    const rows=await sbFetch(`dados_usuario?usuario_id=eq.${usuarioLogado.id}&select=dados`);
+    const d=rows&&rows[0]&&rows[0].dados||{};
+    psiState.pacientes=d.pacientes||[];
+    psiState.clinicas=d.clinicas||[];
+    if(d.perfil_profissional) perfilProfissional=d.perfil_profissional;
+  }catch(e){console.error(e);}
+}
+async function entrar(){
+  if(!(await temAcesso())){
+    usuarioLogado=null;
+    document.getElementById('login-screen').classList.remove('hidden');
+    setErro('Acesso não autorizado. O BPA usa a mesma liberação do módulo Documentos: solicite ao administrador.');
+    return;
+  }
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('sidebar-username').textContent=usuarioLogado.nome||'';
+  await carregarDados();
+  bpaAbrir();
+}
+async function fazerLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const senha=document.getElementById('login-senha').value.trim();
+  if(!email||!senha){setErro('Preencha email e senha.');return;}
+  setErro('');document.getElementById('login-btn').textContent='Entrando...';
+  try{
+    let user;try{user=await psiLogin(email,senha);}catch(e){setErro(e.message);return;}
+    usuarioLogado={id:user.id,nome:user.nome,email:user.email,isAdmin:user.isAdmin};
+    localStorage.setItem('psi_sessao_docs',JSON.stringify(usuarioLogado));
+    await entrar();
+  }catch(e){setErro('Erro de conexão.');}
+  document.getElementById('login-btn').textContent='Entrar';
+}
+function setErro(m){document.getElementById('login-erro').textContent=m;document.getElementById('login-btn').textContent='Entrar';}
+function fazerLogout(){if(!confirm('Sair?'))return;usuarioLogado=null;try{psiSair();}catch(e){}document.getElementById('login-screen').classList.remove('hidden');}
+function verificarSessao(){
+  const s=localStorage.getItem('psi_sessao_docs')||localStorage.getItem('psi_sessao');
+  if(s){try{usuarioLogado=JSON.parse(s);entrar();return;}catch(e){}}
+  document.getElementById('login-screen').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('login-email').focus(),300);
+}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebar-overlay').classList.toggle('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebar-overlay').classList.remove('open');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function imprimirDocModal(){const f=document.getElementById('doc-modal-iframe');f.contentWindow.focus();f.contentWindow.print();}
+function fecharDocModal(){document.getElementById('doc-modal').classList.remove('open');document.getElementById('doc-modal-iframe').srcdoc='';}
+
+verificarSessao();
+</script>
+</body>
+</html>
