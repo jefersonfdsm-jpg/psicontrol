@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <script src="/psi-api.js"></script>
-<script src="/bpa.js?v=2"></script>
+<script src="/bpa.js?v=3"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -92,6 +92,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);hei
 .bpa-campos .field label{font-size:.64rem;margin-bottom:4px;}
 .bpa-campos .field input,.bpa-campos .field select{padding:7px 10px;font-size:.84rem;background:var(--surface);}
 .btn:disabled{opacity:.4;cursor:default;}
+.bpa-dias{font-size:.74rem;color:var(--text2);white-space:nowrap;}
+.bpa-acoes .bpa-btn-hoje{padding:3px 10px;}
+.bpa-cal-box{grid-column:1/-1;}
+.bpa-cal{display:grid;grid-template-columns:repeat(7,38px);gap:4px;}
+.bpa-sem{font-size:.66rem;color:var(--text3);text-align:center;}
+.bpa-dia{height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-family:inherit;font-size:.82rem;cursor:pointer;}
+.bpa-dia:hover{border-color:var(--accent);}
+.bpa-dia.hoje{border-color:var(--accent);font-weight:700;}
+.bpa-dia.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
 @media(max-width:768px){.bpa-campos{grid-template-columns:1fr 1fr;}.bpa-campos .bpa-largo{grid-column:span 2;}}
 #toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:.85rem;color:var(--text);z-index:9999;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;}
 .doc-modal-overlay{display:none;position:fixed;inset:0;background:rgba(23,64,92,0.18);z-index:9998;flex-direction:column;}
@@ -227,7 +236,7 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
       <div class="field-row cols-3">
         <div class="field"><label>Nome do estabelecimento de saúde</label><input type="text" id="bpa-cfg-estabelecimento" style="text-transform:uppercase" placeholder="Ex: CER"></div>
         <div class="field"><label>CNES</label><input type="text" id="bpa-cfg-cnes" inputmode="numeric"></div>
-        <div class="field"><label>Mês/ano do atendimento</label><input type="month" id="bpa-mes"></div>
+        <div class="field"><label>Mês/ano do BPA</label><input type="month" id="bpa-mes"></div>
       </div>
       <div class="field-row cols-3">
         <div class="field"><label>Cartão Nacional de Saúde (CNS) do profissional</label><input type="text" id="bpa-cfg-cnsProf"></div>
@@ -249,7 +258,7 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
       </div>
       <div class="field" style="margin-bottom:12px;"><input type="search" id="bpa-busca" placeholder="Buscar paciente pelo nome..."></div>
       <div id="bpa-lista"></div>
-      <p style="font-size:.78rem;color:var(--text3);margin-top:12px;line-height:1.6;">A lista do BPA é separada dos pacientes do PsiControl: entram só os importados do Word ou cadastrados aqui em <strong>+ Novo paciente</strong>. Desmarque quem não deve sair neste mês. Clique no nome para ver e editar os dados. Tudo o que você digita fica salvo na nuvem e volta preenchido no mês seguinte. <span id="bpa-salvo"></span></p>
+      <p style="font-size:.78rem;color:var(--text3);margin-top:12px;line-height:1.6;">A lista do BPA é separada dos pacientes do PsiControl: entram só os importados do Word ou cadastrados aqui em <strong>+ Novo paciente</strong>. Use <strong>+ Hoje</strong> a cada atendimento (ou clique nos dias no calendário do paciente): no documento, a caixa <em>Data do atendimento</em> sai com os dias do mês escolhido, ex.: 02, 10, 22, 30. Desmarque quem não deve sair neste mês. Clique no nome para ver e editar os dados. Tudo o que você digita fica salvo na nuvem e volta preenchido no mês seguinte. <span id="bpa-salvo"></span></p>
     </div>
   </div>
 </div>

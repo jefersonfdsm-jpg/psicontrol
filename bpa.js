@@ -356,7 +356,37 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
     dados.ordem = dados.ordem.filter((ch, i, a) => dados.registros[ch] && a.indexOf(ch) === i);
     return mudou;
   }
-  function selecionados() { return visiveis().map((ch) => dados.registros[ch]).filter((r) => r.incluir !== false); }
+  // ---------- dias de atendimento: registros[ch].atendimentos = { 'AAAA-MM': [2, 10, 22] } ----------
+  const hojeChave = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const mesTela = () => $('bpa-mes').value || hojeChave();
+  const diasDe = (r, mes) => ((r.atendimentos && r.atendimentos[mes]) || []).slice().sort((a, b) => a - b);
+  const textoDias = (dias) => dias.map((d) => String(d).padStart(2, '0')).join(', ');
+  function alternarDia(r, mes, dia, ligar) {
+    r.atendimentos = r.atendimentos || {};
+    const lista = new Set(r.atendimentos[mes] || []);
+    if (ligar === undefined) ligar = !lista.has(dia);
+    if (ligar) lista.add(dia); else lista.delete(dia);
+    if (lista.size) r.atendimentos[mes] = [...lista].sort((a, b) => a - b); else delete r.atendimentos[mes];
+    return ligar;
+  }
+  function calendario(ch, r, mes) {
+    const [ano, m] = mes.split('-').map(Number);
+    const total = new Date(ano, m, 0).getDate(), inicio = new Date(ano, m - 1, 1).getDay();
+    const marcados = new Set(diasDe(r, mes));
+    const hoje = new Date(), ehMesAtual = hoje.getFullYear() === ano && hoje.getMonth() + 1 === m;
+    let c = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => `<span class="bpa-sem">${d}</span>`).join('');
+    for (let i = 0; i < inicio; i++) c += '<span></span>';
+    for (let d = 1; d <= total; d++) {
+      c += `<button type="button" class="bpa-dia${marcados.has(d) ? ' on' : ''}${ehMesAtual && d === hoje.getDate() ? ' hoje' : ''}" data-dia="${d}" data-ch="${h(ch)}">${d}</button>`;
+    }
+    return c;
+  }
+  // o que vai para o documento: a caixa DATA DO ATENDIMENTO recebe os dias marcados no mês escolhido
+  function selecionados() {
+    const mes = mesTela();
+    return visiveis().map((ch) => dados.registros[ch]).filter((r) => r.incluir !== false)
+      .map((r) => { const dias = diasDe(r, mes); return dias.length ? { ...r, dataAtendimento: textoDias(dias) } : r; });
+  }
   function faltando(r) {
     const f = [];
     if (!r.cns) f.push('CNS');
@@ -394,6 +424,9 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
   function desenhar() {
     if (!dados) return;
     const lista = $('bpa-lista');
+    const abertos = new Set([...lista.querySelectorAll('details.bpa-pac[open]')].map((d) => d.dataset.ch));
+    const mes = mesTela();
+    const [anoM, numM] = mes.split('-');
     const chs = visiveis();
     const filtro = normNome($('bpa-busca').value);
     const sel = chs.filter((ch) => dados.registros[ch].incluir !== false).length;
@@ -406,16 +439,19 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
       const r = dados.registros[ch];
       if (filtro && !normNome(r.nome).includes(filtro)) return '';
       const falta = faltando(r);
-      const campos = PAC.filter(([k]) => k !== 'nome').map(([k, rot]) => {
+      const dias = diasDe(r, mes);
+      const campos = PAC.filter(([k]) => k !== 'nome' && k !== 'dataAtendimento').map(([k, rot]) => {
         const largo = ['endereco', 'procedimento', 'cns'].includes(k) ? ' bpa-largo' : '';
         return `<div class="field${largo}"><label>${h(rot)}</label><input data-ch="${h(ch)}" data-k="${k}" value="${h(r[k] || '')}"${k === 'email' ? '' : ' style="text-transform:uppercase"'}></div>`;
       }).join('');
-      return `<details class="bpa-pac${r.incluir === false ? ' fora' : ''}" data-ch="${h(ch)}">
+      return `<details class="bpa-pac${r.incluir === false ? ' fora' : ''}" data-ch="${h(ch)}"${abertos.has(ch) ? ' open' : ''}>
 <summary>
   <input type="checkbox" class="bpa-incluir" data-ch="${h(ch)}" ${r.incluir === false ? '' : 'checked'} title="Incluir no BPA deste mês" onclick="event.stopPropagation()">
   <span class="bpa-nome">${h(r.nome || '(sem nome)')}</span>
   ${falta.length ? `<span class="bpa-falta">falta: ${h(falta.join(', '))}</span>` : '<span class="bpa-ok">completo</span>'}
+  <span class="bpa-dias" title="Dias de atendimento em ${numM}/${anoM}">${dias.length ? '📅 ' + textoDias(dias) : '📅 sem atendimento'}</span>
   <span class="bpa-acoes">
+    <button type="button" class="btn btn-primary btn-sm bpa-btn-hoje" data-hoje="${h(ch)}" title="Marcar atendimento de hoje">+ Hoje</button>
     <button type="button" class="btn btn-outline btn-sm" data-mover="-1" data-ch="${h(ch)}" ${i === 0 ? 'disabled' : ''} title="Subir">↑</button>
     <button type="button" class="btn btn-outline btn-sm" data-mover="1" data-ch="${h(ch)}" ${i === chs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
     <button type="button" class="btn btn-outline btn-sm" data-remover="${h(ch)}" title="Remover do BPA">✕</button>
@@ -424,6 +460,7 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
 <div class="bpa-campos">
   <div class="field bpa-largo"><label>Nome do paciente</label><input data-ch="${h(ch)}" data-k="nome" value="${h(r.nome || '')}" style="text-transform:uppercase"></div>
   <div class="field"><label>Sexo</label><select data-ch="${h(ch)}" data-k="sexo"><option value=""></option><option value="M"${r.sexo === 'M' ? ' selected' : ''}>Masculino</option><option value="F"${r.sexo === 'F' ? ' selected' : ''}>Feminino</option></select></div>
+  <div class="field bpa-cal-box"><label>Dias de atendimento em ${numM}/${anoM} — clique para marcar ou desmarcar</label><div class="bpa-cal">${calendario(ch, r, mes)}</div></div>
   ${campos}
 </div>
 </details>`;
@@ -460,6 +497,26 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
       const b = e.target.closest('button');
       if (!b) return;
       e.preventDefault();
+      if (b.dataset.hoje) {
+        const r = dados.registros[b.dataset.hoje], d = new Date(), mesHoje = hojeChave();
+        const ja = diasDe(r, mesHoje).includes(d.getDate());
+        if (ja) { aviso(`Hoje (${String(d.getDate()).padStart(2, '0')}/${mesHoje.slice(5)}) já estava marcado para ${r.nome}`); return; }
+        alternarDia(r, mesHoje, d.getDate(), true);
+        if (mesTela() !== mesHoje) $('bpa-mes').value = mesHoje;
+        desenhar(); salvarDepois();
+        aviso(`✅ Atendimento de ${String(d.getDate()).padStart(2, '0')}/${mesHoje.slice(5)} marcado para ${r.nome}`);
+        return;
+      }
+      if (b.dataset.dia) {
+        const r = dados.registros[b.dataset.ch];
+        const ligou = alternarDia(r, mesTela(), Number(b.dataset.dia));
+        b.classList.toggle('on', ligou);
+        const dias = diasDe(r, mesTela());
+        const tag = b.closest('details').querySelector('.bpa-dias');
+        if (tag) tag.textContent = dias.length ? '📅 ' + textoDias(dias) : '📅 sem atendimento';
+        salvarDepois();
+        return;
+      }
       if (b.dataset.mover) {
         const chs = visiveis(), i = chs.indexOf(b.dataset.ch), j = i + Number(b.dataset.mover);
         if (j < 0 || j >= chs.length) return;
@@ -481,6 +538,7 @@ td{vertical-align:top;padding:${mm(32)} ${mm(65)};border:0.5pt solid #888;overfl
       salvarDepois();
     }));
     $('bpa-busca').addEventListener('input', desenhar);
+    $('bpa-mes').addEventListener('change', desenhar);
     $('bpa-arquivo').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importar(f); });
   }
 
