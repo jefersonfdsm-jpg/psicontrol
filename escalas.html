@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <script src="/psi-api.js"></script>
+<script src="/logos.js"></script>
+<script src="/pdf-logo.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="/manifest.json">
@@ -296,6 +298,10 @@ try{ if(localStorage.getItem('psi_sessao')) document.getElementById('login-scree
     <div class="login-field" style="text-align:left;">
       <label>Profissão</label>
       <input type="text" id="perfil-profissao" placeholder="Ex: Psicóloga, Pediatra, Fonoaudióloga">
+    </div>
+    <div class="login-field" style="text-align:left;">
+      <label>Especialização (opcional)</label>
+      <input type="text" id="perfil-espec" placeholder="Ex: Especialista em Neuropsicologia">
     </div>
     <button class="login-btn" onclick="salvarPerfil()">Salvar e Continuar →</button>
     <div class="login-error" id="perfil-erro"></div>
@@ -1069,6 +1075,7 @@ async function carregarDados(){
       psiState.pacientes=d.pacientes||[];
       psiState.clinicas=d.clinicas||[];
       perfilNuvem=d.perfil_profissional||null;
+      plCarregar(d);
       if(d.escalas)escalasState=d.escalas;
     }
     if(!Array.isArray(escalasState.aplicacoes))escalasState.aplicacoes=[];
@@ -2131,7 +2138,7 @@ function gerarPdfSeguimento(){
   }).join('')}</tbody></table>
   <p style="margin-top:16px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 function renderMchatHistorico(){
   const aps=escalasState.aplicacoes.filter(a=>a.tipo==='mchat').sort((a,b)=>new Date(b.data)-new Date(a.data));
@@ -2454,7 +2461,7 @@ function gerarPdfMchat(){
   ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:16px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 function gerarPdfSnap(){
   // Exporta a aplicacao que esta aberta na tela, nao a mais recente do tipo
@@ -2482,7 +2489,7 @@ function gerarPdfSnap(){
   ${ap.obs?`<p style="font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 // ===== GUIA PORTAGE =====
@@ -3119,7 +3126,7 @@ function gerarPdfPortage(){
   </p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;">🖨 Imprimir / Salvar PDF</button>
   </body></html>`);
-  win.document.close();
+  win.document.close();plAplicar(win,ap);
 }
 
 // ===== PERFIL PROFISSIONAL =====
@@ -3134,7 +3141,7 @@ async function gravarPerfilNuvem(p){
     const rows=await r.json();
     if(!rows||!rows.length)return;
     const dados=rows[0].dados||{};
-    dados.perfil_profissional={...(dados.perfil_profissional||{}),nome:p.nome||'',registro:p.registro||'',profissao:p.profissao||''};
+    dados.perfil_profissional={...(dados.perfil_profissional||{}),nome:p.nome||'',registro:p.registro||'',profissao:p.profissao||'',especializacao:p.especializacao||''};
     await psiDb(`dados_usuario?usuario_id=eq.${usuarioLogado.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({dados})});
     perfilNuvem=dados.perfil_profissional;
   }catch(e){console.error(e);}
@@ -3142,7 +3149,7 @@ async function gravarPerfilNuvem(p){
 function aplicarPerfilNuvem(){
   const key=`perfil_prof_${usuarioLogado.id}`;
   if(perfilNuvem&&perfilNuvem.nome){
-    perfilProfissional={nome:perfilNuvem.nome||'',registro:perfilNuvem.registro||'',profissao:perfilNuvem.profissao||''};
+    perfilProfissional={...perfilNuvem,nome:perfilNuvem.nome||'',registro:perfilNuvem.registro||'',profissao:perfilNuvem.profissao||'',especializacao:perfilNuvem.especializacao||''};
     try{localStorage.setItem(key,JSON.stringify(perfilProfissional));}catch(e){}
   }else if(perfilProfissional&&perfilProfissional.nome){
     gravarPerfilNuvem(perfilProfissional); // perfil antigo só deste aparelho: sobe para a nuvem
@@ -3174,7 +3181,8 @@ function salvarPerfil(){
   const profissao=document.getElementById('perfil-profissao').value.trim();
   if(!nome){ document.getElementById('perfil-erro').textContent='Informe seu nome completo.'; return; }
   if(!registro){ document.getElementById('perfil-erro').textContent='Informe seu registro de classe.'; return; }
-  perfilProfissional={nome, registro, profissao};
+  const especializacao=document.getElementById('perfil-espec').value.trim();
+  perfilProfissional={...perfilProfissional, nome, registro, profissao, especializacao};
   localStorage.setItem(`perfil_prof_${usuarioLogado.id}`, JSON.stringify(perfilProfissional));
   gravarPerfilNuvem(perfilProfissional);
   document.getElementById('perfil-screen').classList.remove('open');
@@ -3186,14 +3194,17 @@ function abrirEditarPerfil(){
   document.getElementById('perfil-nome').value=perfilProfissional.nome||'';
   document.getElementById('perfil-registro').value=perfilProfissional.registro||'';
   document.getElementById('perfil-profissao').value=perfilProfissional.profissao||'';
+  document.getElementById('perfil-espec').value=perfilProfissional.especializacao||'';
   document.getElementById('perfil-erro').textContent='';
   document.getElementById('perfil-screen').classList.add('open');
   setTimeout(()=>document.getElementById('perfil-nome').focus(),300);
 }
 
 function rodapeAssinatura(){
-  return escH(`${perfilProfissional.nome||''}${perfilProfissional.registro?' · '+perfilProfissional.registro:''}${perfilProfissional.profissao?' · '+perfilProfissional.profissao:''}`);
+  return plRodape();
 }
+// cada PDF de resultado abre antes a escolha da logo
+plEnvolver(['gerarPdfSeguimento','gerarPdfMchat','gerarPdfSnap','gerarPdfPortage','gerarPdfIrdi','gerarPdfGad7','gerarPdfDass21','gerarPdfLawton','gerarPdfCdr','gerarPdfKatz']);
 function escH(t){return String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 const IRDI_FAIXAS = ['0-4','4-8','8-12','12-18'];
 const IRDI_ITENS = {
@@ -3569,7 +3580,7 @@ function gerarPdfIrdi(){
   ${ap.obs?`<p style="margin-top:12px;font-size:11px;color:#666;"><b>Obs:</b> ${escH(ap.obs)}</p>`:''}
   <p style="margin-top:14px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#9370db;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 verificarSessao();
@@ -3732,7 +3743,7 @@ function gerarPdfGad7(){
   <p style="margin-top:14px;font-size:10px;color:#666;">Instrumento de rastreio; não substitui avaliação clínica.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 /* ==================================================================
@@ -3919,7 +3930,7 @@ function gerarPdfDass21(){
   <p style="margin-top:14px;font-size:10px;color:#666;">Referência: última semana. As faixas descrevem intensidade de sintomas, não diagnóstico.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 
@@ -4081,7 +4092,7 @@ function gerarPdfLawton(){
   <p style="margin-top:14px;font-size:10px;color:#666;">Sem ajuda = 3 · Com ajuda parcial = 2 · Não consegue = 1. A escala avalia funcionalidade e não substitui avaliação clínica.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 
@@ -4673,7 +4684,7 @@ function gerarPdfCdr(){
   <p style="margin-top:14px;font-size:10px;color:#666;">Pontue o grau de perda em relação ao desempenho anterior e apenas a incapacidade devida à perda cognitiva. Instrumento de estadiamento, não de diagnóstico; o julgamento clínico prevalece.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 /* ==================================================================
@@ -4857,7 +4868,7 @@ function gerarPdfKatz(){
   <p style="margin-top:14px;font-size:10px;color:#666;">A pontuação conta as funções com dependência. "Assistência" significa supervisão ou ajuda direta de outra pessoa.</p>
   <p style="margin-top:10px;font-size:10px;color:#999;text-align:center;">${rodapeAssinatura()} · ${new Date().toLocaleDateString('pt-BR')}</p>
   <br><button onclick="window.print()" style="padding:8px 20px;background:#2E6E97;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨 Imprimir / Salvar PDF</button>
-  </body></html>`);win.document.close();
+  </body></html>`);win.document.close();plAplicar(win,ap);
 }
 
 </script>
